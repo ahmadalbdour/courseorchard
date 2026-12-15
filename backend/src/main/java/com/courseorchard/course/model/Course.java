@@ -3,6 +3,14 @@ package com.courseorchard.course.model;
 import com.courseorchard.common.BaseEntity;
 import com.courseorchard.common.BusinessRuleException;
 import com.courseorchard.common.Slugs;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 /** A course an instructor teaches on CourseOrchard. */
 public final class Course extends BaseEntity {
@@ -13,6 +21,9 @@ public final class Course extends BaseEntity {
     private Level level;
     private final long instructorId;
     private CourseStatus status = CourseStatus.DRAFT;   // every course starts as a draft
+    private BigDecimal price = BigDecimal.ZERO;          // 0 means free
+    private final List<Lesson> lessons = new ArrayList<>();
+    private final Set<Long> prerequisiteIds = new LinkedHashSet<>();
 
     public Course(String title, String summary, Level level, long instructorId) {
         rename(title);
@@ -45,6 +56,68 @@ public final class Course extends BaseEntity {
         this.level = newLevel;
     }
 
+    /** Price in US dollars with 2 decimals. Zero means the course is free. */
+    public void changePrice(BigDecimal newPrice) {
+        if (newPrice == null || newPrice.signum() < 0) {
+            throw new BusinessRuleException("price must be zero or more");
+        }
+        this.price = newPrice.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public Lesson addLesson(String lessonTitle, int durationMinutes) {
+        if (status == CourseStatus.ARCHIVED) {
+            throw new BusinessRuleException("cannot add lessons to an archived course");
+        }
+        Lesson lesson = new Lesson(lessons.size() + 1, lessonTitle, durationMinutes);
+        lessons.add(lesson);
+        return lesson;
+    }
+
+    /** "Take course X first". A course cannot require itself. */
+    public void addPrerequisite(long courseId) {
+        if (getId() != null && getId() == courseId) {
+            throw new BusinessRuleException("a course cannot require itself");
+        }
+        prerequisiteIds.add(courseId);
+    }
+
+    public void removePrerequisite(long courseId) {
+        prerequisiteIds.remove(courseId);
+    }
+
+    /** A draft becomes visible to students. It needs at least one lesson. */
+    public void publish() {
+        if (status != CourseStatus.DRAFT) {
+            throw new BusinessRuleException("only a draft can be published (status is " + status + ")");
+        }
+        if (lessons.isEmpty()) {
+            throw new BusinessRuleException("add at least one lesson before publishing");
+        }
+        status = CourseStatus.PUBLISHED;
+    }
+
+    /** Hidden from the catalog; students who enrolled keep their progress. */
+    public void archive() {
+        if (status == CourseStatus.ARCHIVED) {
+            throw new BusinessRuleException("course is already archived");
+        }
+        status = CourseStatus.ARCHIVED;
+    }
+
+    public Optional<Lesson> findLesson(long lessonId) {
+        return lessons.stream()
+                .filter(lesson -> lesson.getId() != null && lesson.getId() == lessonId)
+                .findFirst();
+    }
+
+    public int totalMinutes() {
+        return lessons.stream().mapToInt(Lesson::getDurationMinutes).sum();
+    }
+
+    public boolean isFree() {
+        return price.signum() == 0;
+    }
+
     public boolean isPublished() {
         return status == CourseStatus.PUBLISHED;
     }
@@ -71,6 +144,18 @@ public final class Course extends BaseEntity {
 
     public CourseStatus getStatus() {
         return status;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public List<Lesson> getLessons() {
+        return Collections.unmodifiableList(lessons);
+    }
+
+    public Set<Long> getPrerequisiteIds() {
+        return Collections.unmodifiableSet(prerequisiteIds);
     }
 
     @Override

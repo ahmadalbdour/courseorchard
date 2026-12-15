@@ -36,6 +36,23 @@ public class ConsoleIO {
         }
     }
 
+    /** Asks for an id such as a course number. 0 usually means "back". */
+    public static long readId(String prompt) {
+        while (true) {
+            System.out.print(prompt + ": ");
+            if (IN.hasNextLong()) {
+                long value = IN.nextLong();
+                IN.nextLine();
+                if (value >= 0) {
+                    return value;
+                }
+            } else {
+                IN.nextLine();
+            }
+            System.out.println("Please enter a number (0 or more).");
+        }
+    }
+
     /** Asks a question and returns the answer without spaces at the start or the end. */
     public static String readLine(String prompt) {
         System.out.print(prompt + ": ");

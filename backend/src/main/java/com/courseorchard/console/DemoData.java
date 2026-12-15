@@ -2,37 +2,60 @@ package com.courseorchard.console;
 
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Level;
-import com.courseorchard.user.model.Email;
+import com.courseorchard.course.service.CourseService;
+import com.courseorchard.enrollment.service.EnrollmentService;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
+import com.courseorchard.user.service.UserService;
+import java.math.BigDecimal;
 
-/** Sample users and courses, so the console has something to show from the first run. */
+/** Sample users, courses and enrollments, so the console has something to show from the first run. */
 public final class DemoData {
 
     private DemoData() {
     }
 
-    public static User[] users() {
-        User admin = new User("Leah Harper", new Email("leah@example.com"), Role.ADMIN);
-        User oliver = new User("Oliver King", new Email("oliver@example.com"), Role.INSTRUCTOR);
-        User sara = new User("Sara Fox", new Email("sara@example.com"), Role.STUDENT);
-        User[] users = {admin, oliver, sara};
-        for (int i = 0; i < users.length; i++) {
-            users[i].assignId(i + 1);          // ids 1, 2, 3
-        }
-        return users;
-    }
+    /** Uses the services, so the demo data follows exactly the same rules as real data. */
+    public static void seed(UserService users, CourseService courses, EnrollmentService enrollments) {
+        users.register("Leah Harper", "leah@example.com", Role.ADMIN);
+        User oliver = users.register("Oliver King", "oliver@example.com", Role.INSTRUCTOR);
+        User rose = users.register("Rose Scott", "rose@example.com", Role.INSTRUCTOR);
+        User sara = users.register("Sara Fox", "sara@example.com", Role.STUDENT);
+        users.register("Walter Nelson", "walter@example.com", Role.STUDENT);
 
-    public static Course[] courses() {
-        long oliverId = 2;
-        Course[] courses = {
-            new Course("Java from Zero", "Your first steps in programming with Java.", Level.BEGINNER, oliverId),
-            new Course("SQL & Databases", "Store and query data like a professional.", Level.BEGINNER, oliverId),
-            new Course("Spring Boot: REST APIs", "Build the backend of a real website.", Level.INTERMEDIATE, oliverId)
-        };
-        for (int i = 0; i < courses.length; i++) {
-            courses[i].assignId(i + 1);
-        }
-        return courses;
+        Course java = courses.createCourse(oliver.getId(), "Java from Zero",
+                "Your first steps in programming with Java.", Level.BEGINNER, BigDecimal.ZERO);
+        courses.addLesson(oliver.getId(), java.getId(), "Welcome to Java", 12);
+        courses.addLesson(oliver.getId(), java.getId(), "Your first program", 20);
+        courses.addLesson(oliver.getId(), java.getId(), "Variables and types", 25);
+        courses.addLesson(oliver.getId(), java.getId(), "Decisions and loops", 30);
+        courses.addLesson(oliver.getId(), java.getId(), "Methods", 28);
+        courses.publish(oliver.getId(), java.getId());
+
+        Course sql = courses.createCourse(rose.getId(), "SQL & Databases",
+                "Store and query data like a professional.", Level.BEGINNER, BigDecimal.ZERO);
+        courses.addLesson(rose.getId(), sql.getId(), "Tables, rows and columns", 18);
+        courses.addLesson(rose.getId(), sql.getId(), "SELECT and WHERE", 26);
+        courses.addLesson(rose.getId(), sql.getId(), "JOIN", 32);
+        courses.addLesson(rose.getId(), sql.getId(), "GROUP BY", 22);
+        courses.publish(rose.getId(), sql.getId());
+
+        Course spring = courses.createCourse(oliver.getId(), "Spring Boot: REST APIs",
+                "Build the backend of a real website.", Level.INTERMEDIATE, new BigDecimal("29.99"));
+        courses.addLesson(oliver.getId(), spring.getId(), "What Spring Boot does for you", 15);
+        courses.addLesson(oliver.getId(), spring.getId(), "Your first endpoint", 25);
+        courses.addLesson(oliver.getId(), spring.getId(), "Saving data with JPA", 35);
+        courses.addPrerequisite(oliver.getId(), spring.getId(), java.getId());
+        courses.addPrerequisite(oliver.getId(), spring.getId(), sql.getId());
+        courses.publish(oliver.getId(), spring.getId());
+
+        Course react = courses.createCourse(rose.getId(), "React for Java Developers",
+                "Build the face of your website.", Level.INTERMEDIATE, new BigDecimal("24.99"));
+        courses.addLesson(rose.getId(), react.getId(), "Components", 20);          // still a draft
+
+        long saraJava = enrollments.enroll(sara.getId(), java.getId()).getId();
+        Course javaCourse = courses.getCourse(java.getId());
+        enrollments.completeLesson(saraJava, javaCourse.getLessons().get(0).getId());
+        enrollments.completeLesson(saraJava, javaCourse.getLessons().get(1).getId());
     }
 }

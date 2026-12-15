@@ -1,0 +1,83 @@
+package com.courseorchard.enrollment.service;
+
+import com.courseorchard.common.BusinessRuleException;
+import com.courseorchard.common.NotFoundException;
+import com.courseorchard.course.model.Course;
+import com.courseorchard.course.repository.CourseRepository;
+import com.courseorchard.enrollment.model.Enrollment;
+import com.courseorchard.enrollment.model.Progress;
+import com.courseorchard.enrollment.repository.EnrollmentRepository;
+import com.courseorchard.user.model.Role;
+import com.courseorchard.user.model.User;
+import com.courseorchard.user.repository.UserRepository;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+
+/** Use cases about learning: enroll, complete lessons, follow progress. */
+public class EnrollmentService {
+
+    private final EnrollmentRepository enrollments;
+    private final CourseRepository courses;
+    private final UserRepository users;
+    private final Clock clock;
+
+    public EnrollmentService(EnrollmentRepository enrollments, CourseRepository courses,
+                             UserRepository users, Clock clock) {
+        this.enrollments = enrollments;
+        this.courses = courses;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    public Enrollment enroll(long studentId, long courseId) {
+        User student = users.findById(studentId).orElseThrow(() -> new NotFoundException("User", studentId));
+        if (student.getRole() != Role.STUDENT) {
+            throw new BusinessRuleException("only students can enroll");
+        }
+        Course course = getCourse(courseId);
+        if (!course.isPublished()) {
+            throw new BusinessRuleException("'" + course.getTitle() + "' is not open for enrollment");
+        }
+        Optional<Enrollment> existing = enrollments.findByStudentAndCourse(studentId, courseId);
+        if (existing.isPresent()) {
+            Enrollment enrollment = existing.get();
+            enrollment.reactivate();                       // throws if not cancelled
+            return enrollments.save(enrollment);
+        }
+        Enrollment enrollment = new Enrollment(studentId, courseId);
+        enrollment.markCreated(clock.instant());
+        return enrollments.save(enrollment);
+    }
+
+    public Enrollment completeLesson(long enrollmentId, long lessonId) {
+        Enrollment enrollment = getEnrollment(enrollmentId);
+        Course course = getCourse(enrollment.getCourseId());
+        course.findLesson(lessonId).orElseThrow(() -> new NotFoundException("Lesson", lessonId));
+        enrollment.completeLesson(lessonId, course.getLessons().size(), clock.instant());
+        return enrollments.save(enrollment);
+    }
+
+    public void cancel(long enrollmentId) {
+        Enrollment enrollment = getEnrollment(enrollmentId);
+        enrollment.cancel();
+        enrollments.save(enrollment);
+    }
+
+    public Progress progress(long enrollmentId) {
+        Enrollment enrollment = getEnrollment(enrollmentId);
+        return enrollment.progress(getCourse(enrollment.getCourseId()).getLessons().size());
+    }
+
+    public List<Enrollment> myLearning(long studentId) {
+        return enrollments.findByStudent(studentId);
+    }
+
+    public Enrollment getEnrollment(long id) {
+        return enrollments.findById(id).orElseThrow(() -> new NotFoundException("Enrollment", id));
+    }
+
+    private Course getCourse(long courseId) {
+        return courses.findById(courseId).orElseThrow(() -> new NotFoundException("Course", courseId));
+    }
+}
