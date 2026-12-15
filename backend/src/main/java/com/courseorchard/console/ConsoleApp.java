@@ -1,6 +1,6 @@
 package com.courseorchard.console;
 
-import com.courseorchard.common.Slugs;
+import com.courseorchard.course.model.Course;
 
 /**
  * CourseOrchard in the console: the first face of our learning platform.
@@ -8,7 +8,7 @@ import com.courseorchard.common.Slugs;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.2";
+    static final String VERSION = "0.3";
 
     public static void main(String[] args) {
         printWelcome();
@@ -43,13 +43,15 @@ public class ConsoleApp {
 
     static void browseCourses() {
         ConsoleIO.printTitle("Courses");
-        // Sample rows until the real catalog arrives in v0.4
-        String[][] rows = {
-            {"1", "Java from Zero", "Beginner", Slugs.slugify("Java from Zero")},
-            {"2", "SQL & Databases", "Beginner", Slugs.slugify("SQL & Databases")},
-            {"3", "Spring Boot: REST APIs", "Intermediate", Slugs.slugify("Spring Boot: REST APIs")}
-        };
-        ConsoleIO.printTable(new String[] {"#", "Title", "Level", "Address"}, rows);
+        // Demo objects until the real catalog arrives in v0.4
+        Course[] courses = DemoData.courses();
+        String[][] rows = new String[courses.length][];
+        for (int i = 0; i < courses.length; i++) {
+            Course c = courses[i];
+            rows[i] = new String[] {String.valueOf(c.getId()), c.getTitle(), c.getLevel().label(),
+                                    c.getStatus().name(), c.getSlug()};
+        }
+        ConsoleIO.printTable(new String[] {"#", "Title", "Level", "Status", "Address"}, rows);
     }
 
     static void myLearning() {
