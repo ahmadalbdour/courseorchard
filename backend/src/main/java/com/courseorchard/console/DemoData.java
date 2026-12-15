@@ -4,10 +4,14 @@ import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Level;
 import com.courseorchard.course.service.CourseService;
 import com.courseorchard.enrollment.service.EnrollmentService;
+import com.courseorchard.quiz.model.Question;
+import com.courseorchard.quiz.model.Quiz;
+import com.courseorchard.quiz.service.QuizService;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.service.UserService;
 import java.math.BigDecimal;
+import java.util.List;
 
 /** Sample users, courses and enrollments, so the console has something to show from the first run. */
 public final class DemoData {
@@ -16,7 +20,8 @@ public final class DemoData {
     }
 
     /** Uses the services, so the demo data follows exactly the same rules as real data. */
-    public static void seed(UserService users, CourseService courses, EnrollmentService enrollments) {
+    public static void seed(UserService users, CourseService courses, EnrollmentService enrollments,
+                            QuizService quizzes) {
         users.register("Leah Harper", "leah@example.com", Role.ADMIN);
         User oliver = users.register("Oliver King", "oliver@example.com", Role.INSTRUCTOR);
         User rose = users.register("Rose Scott", "rose@example.com", Role.INSTRUCTOR);
@@ -57,5 +62,15 @@ public final class DemoData {
         Course javaCourse = courses.getCourse(java.getId());
         enrollments.completeLesson(saraJava, javaCourse.getLessons().get(0).getId());
         enrollments.completeLesson(saraJava, javaCourse.getLessons().get(1).getId());
+
+        Quiz javaQuiz = quizzes.createQuiz(oliver.getId(), java.getId(), "Java basics check", 60);
+        quizzes.addQuestion(oliver.getId(), javaQuiz.getId(), new Question(
+                "Which command compiles Hello.java?", List.of("java Hello.java", "javac Hello.java", "run Hello"), 1, 1));
+        quizzes.addQuestion(oliver.getId(), javaQuiz.getId(), new Question(
+                "Which type holds a whole number?", List.of("int", "String", "boolean"), 0, 1));
+        quizzes.addQuestion(oliver.getId(), javaQuiz.getId(), new Question(
+                "What does a method's return type void mean?",
+                List.of("It returns zero", "It returns nothing", "It returns null"), 1, 2));
+        quizzes.submit(sara.getId(), javaQuiz.getId(), List.of(1, 0, 0));
     }
 }

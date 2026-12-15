@@ -40,7 +40,7 @@ public abstract class InMemoryRepository<T extends BaseEntity> implements Reposi
     }
 
     /** Puts back an entity that already has an id, for example one read from a file. */
-    protected void restore(T entity) {
+    protected final void restore(T entity) {
         items.put(entity.getId(), entity);
         nextId = Math.max(nextId, entity.getId() + 1);
     }

@@ -5,20 +5,36 @@ import com.courseorchard.common.NotFoundException;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Lesson;
 import com.courseorchard.course.model.Level;
+import com.courseorchard.course.persistence.FileCourseRepository;
 import com.courseorchard.course.persistence.InMemoryCourseRepository;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.course.service.CourseService;
 import com.courseorchard.enrollment.model.Enrollment;
+import com.courseorchard.enrollment.persistence.FileEnrollmentRepository;
 import com.courseorchard.enrollment.persistence.InMemoryEnrollmentRepository;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
 import com.courseorchard.enrollment.service.EnrollmentService;
+import com.courseorchard.enrollment.service.ReportService;
+import com.courseorchard.quiz.model.Question;
+import com.courseorchard.quiz.model.Quiz;
+import com.courseorchard.quiz.model.QuizAttempt;
+import com.courseorchard.quiz.persistence.FileQuizAttemptRepository;
+import com.courseorchard.quiz.persistence.FileQuizRepository;
+import com.courseorchard.quiz.persistence.InMemoryQuizAttemptRepository;
+import com.courseorchard.quiz.persistence.InMemoryQuizRepository;
+import com.courseorchard.quiz.repository.QuizAttemptRepository;
+import com.courseorchard.quiz.repository.QuizRepository;
+import com.courseorchard.quiz.service.QuizService;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
+import com.courseorchard.user.persistence.FileUserRepository;
 import com.courseorchard.user.persistence.InMemoryUserRepository;
 import com.courseorchard.user.repository.UserRepository;
 import com.courseorchard.user.service.UserService;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,37 +46,54 @@ import java.util.List;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.4";
+    static final String VERSION = "0.5";
 
     private static UserService userService;
     private static CourseService courseService;
     private static EnrollmentService enrollmentService;
+    private static QuizService quizService;
+    private static ReportService reportService;
     private static User currentUser;
 
+    /** Run with --memory to keep everything in memory; by default data is saved in the data/ folder. */
     public static void main(String[] args) {
         Clock clock = Clock.systemDefaultZone();
-        UserRepository userRepository = new InMemoryUserRepository();
-        CourseRepository courseRepository = new InMemoryCourseRepository();
-        EnrollmentRepository enrollmentRepository = new InMemoryEnrollmentRepository();
+        boolean inMemory = List.of(args).contains("--memory");
+        Path data = Path.of("data");
+        UserRepository userRepository = inMemory ? new InMemoryUserRepository() : new FileUserRepository(data);
+        CourseRepository courseRepository = inMemory ? new InMemoryCourseRepository() : new FileCourseRepository(data);
+        EnrollmentRepository enrollmentRepository =
+                inMemory ? new InMemoryEnrollmentRepository() : new FileEnrollmentRepository(data);
+        QuizRepository quizRepository = inMemory ? new InMemoryQuizRepository() : new FileQuizRepository(data);
+        QuizAttemptRepository attemptRepository =
+                inMemory ? new InMemoryQuizAttemptRepository() : new FileQuizAttemptRepository(data);
+
         userService = new UserService(userRepository, clock);
         courseService = new CourseService(courseRepository, userRepository, clock);
         enrollmentService = new EnrollmentService(enrollmentRepository, courseRepository, userRepository, clock);
+        quizService = new QuizService(quizRepository, attemptRepository, courseRepository,
+                enrollmentRepository, userRepository, clock);
+        reportService = new ReportService(courseRepository, enrollmentRepository, quizRepository, attemptRepository);
 
-        DemoData.seed(userService, courseService, enrollmentService);
-        currentUser = userService.getUser(4);              // Sara, a student
+        if (userService.allUsers().isEmpty()) {           // first run: fill with sample data
+            DemoData.seed(userService, courseService, enrollmentService, quizService);
+        }
+        currentUser = userService.allUsers().stream()
+                .filter(u -> u.getRole() == Role.STUDENT).findFirst().orElseThrow();
 
         printWelcome();
         boolean running = true;
         while (running) {
             printMainMenu();
-            int choice = ConsoleIO.readInt("Choose", 0, 5);
+            int choice = ConsoleIO.readInt("Choose", 0, 6);
             try {
                 switch (choice) {
                     case 1 -> browseCourses();
                     case 2 -> myLearning();
                     case 3 -> teach();
-                    case 4 -> switchUser();
-                    case 5 -> about();
+                    case 4 -> reports();
+                    case 5 -> switchUser();
+                    case 6 -> about();
                     case 0 -> running = false;
                 }
             } catch (BusinessRuleException | NotFoundException e) {
@@ -82,8 +115,9 @@ public class ConsoleApp {
         System.out.println("1. Browse courses");
         System.out.println("2. My learning");
         System.out.println("3. Teach");
-        System.out.println("4. Switch user");
-        System.out.println("5. About CourseOrchard");
+        System.out.println("4. Reports");
+        System.out.println("5. Switch user");
+        System.out.println("6. About CourseOrchard");
         System.out.println("0. Exit");
     }
 
@@ -154,11 +188,35 @@ public class ConsoleApp {
             String mark = enrollment.hasCompleted(lesson.getId()) ? "[x]" : "[ ]";
             System.out.println("  " + mark + " #" + lesson.getId() + " " + lesson.getTitle());
         }
-        long lessonId = ConsoleIO.readId("Lesson # you finished (0 = back)");
-        if (lessonId != 0) {
+        List<Quiz> quizzes = quizService.quizzesOf(course.getId());
+        for (Quiz quiz : quizzes) {
+            System.out.println("  Quiz #" + quiz.getId() + ": " + quiz.getTitle());
+        }
+        System.out.println("1. Mark a lesson as finished   2. Take a quiz   0. Back");
+        int choice = ConsoleIO.readInt("Choose", 0, 2);
+        if (choice == 1) {
+            long lessonId = ConsoleIO.readId("Lesson #");
             enrollmentService.completeLesson(id, lessonId);
             System.out.println("Well done! Progress: " + enrollmentService.progress(id));
+        } else if (choice == 2) {
+            takeQuiz(quizService.getQuiz(ConsoleIO.readId("Quiz #")));
         }
+    }
+
+    static void takeQuiz(Quiz quiz) {
+        ConsoleIO.printTitle(quiz.getTitle() + " (pass mark " + quiz.getPassMark() + "%)");
+        List<Integer> answers = new ArrayList<>();
+        List<Question> questions = quiz.getQuestions();
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
+            System.out.println((i + 1) + ") " + q.text() + "  [" + q.points() + " pt]");
+            for (int o = 0; o < q.options().size(); o++) {
+                System.out.println("   " + (o + 1) + ". " + q.options().get(o));
+            }
+            answers.add(ConsoleIO.readInt("Your answer (0 = skip)", 0, q.options().size()) - 1);
+        }
+        QuizAttempt attempt = quizService.submit(currentUser.getId(), quiz.getId(), answers);
+        System.out.println("Result: " + attempt.getResult());
     }
 
     static void teach() {
@@ -167,8 +225,9 @@ public class ConsoleApp {
             System.out.println("Only instructors can teach. Use 'Switch user' to try it.");
             return;
         }
-        System.out.println("1. My courses   2. New course   3. Add a lesson   4. Publish   0. Back");
-        int choice = ConsoleIO.readInt("Choose", 0, 4);
+        System.out.println("1. My courses   2. New course   3. Add a lesson   4. Publish");
+        System.out.println("5. New quiz     6. Add a question                          0. Back");
+        int choice = ConsoleIO.readInt("Choose", 0, 6);
         switch (choice) {
             case 1 -> printMyCourses();
             case 2 -> createCourse();
@@ -177,8 +236,47 @@ public class ConsoleApp {
                 Course course = courseService.publish(currentUser.getId(), ConsoleIO.readId("Course #"));
                 System.out.println("'" + course.getTitle() + "' is now in the catalog.");
             }
+            case 5 -> {
+                Quiz quiz = quizService.createQuiz(currentUser.getId(), ConsoleIO.readId("Course #"),
+                        ConsoleIO.readNonBlank("Quiz title"), ConsoleIO.readInt("Pass mark %", 1, 100));
+                System.out.println("Quiz #" + quiz.getId() + " created. Add questions with option 6.");
+            }
+            case 6 -> addQuestion();
             default -> { }
         }
+    }
+
+    static void addQuestion() {
+        long quizId = ConsoleIO.readId("Quiz #");
+        String text = ConsoleIO.readNonBlank("Question");
+        int count = ConsoleIO.readInt("How many options", 2, 6);
+        List<String> options = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            options.add(ConsoleIO.readNonBlank("Option " + i));
+        }
+        int correct = ConsoleIO.readInt("Correct option", 1, count) - 1;
+        int points = ConsoleIO.readInt("Points", 1, 10);
+        quizService.addQuestion(currentUser.getId(), quizId, new Question(text, options, correct, points));
+        System.out.println("Question added.");
+    }
+
+    static void reports() {
+        ConsoleIO.printTitle("Reports");
+        if (currentUser.getRole() == Role.STUDENT) {
+            System.out.println("Reports are for instructors and admins.");
+            return;
+        }
+        List<ReportService.CourseStats> stats = reportService.courseStats();
+        String[][] rows = new String[stats.size()][];
+        for (int i = 0; i < stats.size(); i++) {
+            ReportService.CourseStats s = stats.get(i);
+            String quiz = s.averageQuizPercent().isPresent()
+                    ? Math.round(s.averageQuizPercent().getAsDouble()) + "%" : "-";
+            rows[i] = new String[] {s.title(), String.valueOf(s.enrolled()), String.valueOf(s.completed()),
+                                    s.completionPercent() + "%", quiz};
+        }
+        ConsoleIO.printTable(new String[] {"Course", "Enrolled", "Completed", "Completion", "Avg quiz"}, rows);
+        System.out.println("Enrollments by status: " + reportService.enrollmentsByStatus());
     }
 
     static void printMyCourses() {
