@@ -1,6 +1,7 @@
 package com.courseorchard.quiz.persistence;
 
 import com.courseorchard.common.Csv;
+import com.courseorchard.quiz.model.GradingMode;
 import com.courseorchard.quiz.model.Question;
 import com.courseorchard.quiz.model.Quiz;
 import java.nio.file.Path;
@@ -12,7 +13,8 @@ import java.util.List;
 /** Quizzes in quizzes.csv; questions in questions.csv (one column per option). */
 public class FileQuizRepository extends InMemoryQuizRepository {
 
-    private static final List<String> QUIZ_HEADER = List.of("id", "courseId", "title", "passMark", "createdAt");
+    private static final List<String> QUIZ_HEADER = List.of("id", "courseId", "title", "passMark", "createdAt",
+            "gradingMode");
     private static final List<String> QUESTION_HEADER = List.of("quizId", "position", "text", "correctIndex",
             "points", "option1", "option2", "option3...");
     private final Path quizzesFile;
@@ -28,6 +30,9 @@ public class FileQuizRepository extends InMemoryQuizRepository {
             Quiz quiz = new Quiz(Long.parseLong(f.get(1)), f.get(2), Integer.parseInt(f.get(3)));
             quiz.assignId(id);
             quiz.markCreated(Instant.parse(f.get(4)));
+            if (f.size() > 5 && !f.get(5).isBlank()) {                 // files from v0.7 have no such column
+                quiz.changeGradingMode(GradingMode.valueOf(f.get(5)));
+            }
             for (List<String> q : questionRows) {
                 if (Long.parseLong(q.get(0)) == id) {
                     quiz.addQuestion(new Question(q.get(2), q.subList(5, q.size()),
@@ -56,7 +61,8 @@ public class FileQuizRepository extends InMemoryQuizRepository {
         List<List<String>> questionRows = new ArrayList<>();
         for (Quiz quiz : items.values()) {
             quizRows.add(List.of(String.valueOf(quiz.getId()), String.valueOf(quiz.getCourseId()), quiz.getTitle(),
-                    String.valueOf(quiz.getPassMark()), String.valueOf(quiz.getCreatedAt())));
+                    String.valueOf(quiz.getPassMark()), String.valueOf(quiz.getCreatedAt()),
+                    quiz.getGradingMode().name()));
             List<Question> questions = quiz.getQuestions();
             for (int i = 0; i < questions.size(); i++) {
                 Question q = questions.get(i);

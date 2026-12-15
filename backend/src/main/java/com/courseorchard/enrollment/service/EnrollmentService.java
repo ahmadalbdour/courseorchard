@@ -5,12 +5,14 @@ import com.courseorchard.common.NotFoundException;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.enrollment.model.Enrollment;
+import com.courseorchard.enrollment.model.EnrollmentStatus;
 import com.courseorchard.enrollment.model.Progress;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.repository.UserRepository;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +23,7 @@ public class EnrollmentService {
     private final CourseRepository courses;
     private final UserRepository users;
     private final Clock clock;
+    private final List<EnrollmentListener> listeners = new ArrayList<>();
 
     public EnrollmentService(EnrollmentRepository enrollments, CourseRepository courses,
                              UserRepository users, Clock clock) {
@@ -28,6 +31,11 @@ public class EnrollmentService {
         this.courses = courses;
         this.users = users;
         this.clock = clock;
+    }
+
+    /** Observer: anyone interested registers once; the service tells all of them. */
+    public void addListener(EnrollmentListener listener) {
+        listeners.add(listener);
     }
 
     public Enrollment enroll(long studentId, long courseId) {
@@ -43,19 +51,28 @@ public class EnrollmentService {
         if (existing.isPresent()) {
             Enrollment enrollment = existing.get();
             enrollment.reactivate();                       // throws if not cancelled
-            return enrollments.save(enrollment);
+            enrollments.save(enrollment);
+            listeners.forEach(l -> l.enrolled(enrollment, course));
+            return enrollment;
         }
         Enrollment enrollment = new Enrollment(studentId, courseId);
         enrollment.markCreated(clock.instant());
-        return enrollments.save(enrollment);
+        enrollments.save(enrollment);
+        listeners.forEach(l -> l.enrolled(enrollment, course));
+        return enrollment;
     }
 
     public Enrollment completeLesson(long enrollmentId, long lessonId) {
         Enrollment enrollment = getEnrollment(enrollmentId);
         Course course = getCourse(enrollment.getCourseId());
         course.findLesson(lessonId).orElseThrow(() -> new NotFoundException("Lesson", lessonId));
+        boolean wasCompleted = enrollment.getStatus() == EnrollmentStatus.COMPLETED;
         enrollment.completeLesson(lessonId, course.getLessons().size(), clock.instant());
-        return enrollments.save(enrollment);
+        enrollments.save(enrollment);
+        if (!wasCompleted && enrollment.getStatus() == EnrollmentStatus.COMPLETED) {
+            listeners.forEach(l -> l.courseCompleted(enrollment, course));
+        }
+        return enrollment;
     }
 
     public Enrollment undoLesson(long enrollmentId, long lessonId) {

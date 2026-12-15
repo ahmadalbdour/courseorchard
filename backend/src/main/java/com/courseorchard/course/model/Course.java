@@ -3,6 +3,8 @@ package com.courseorchard.course.model;
 import com.courseorchard.common.BaseEntity;
 import com.courseorchard.common.BusinessRuleException;
 import com.courseorchard.common.Slugs;
+import com.courseorchard.user.model.Role;
+import com.courseorchard.user.model.User;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -116,6 +118,13 @@ public final class Course extends BaseEntity {
 
     public boolean isFree() {
         return price.signum() == 0;
+    }
+
+    /** Only the course's own instructor, or an admin, may change a course and its content. */
+    public void requireEditableBy(User actor) {
+        if (actor.getId() == null || (actor.getId() != instructorId && actor.getRole() != Role.ADMIN)) {
+            throw new BusinessRuleException("only the instructor of '" + title + "' can change it");
+        }
     }
 
     public boolean isPublished() {

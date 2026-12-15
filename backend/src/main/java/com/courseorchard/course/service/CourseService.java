@@ -7,7 +7,6 @@ import com.courseorchard.course.model.Lesson;
 import com.courseorchard.course.model.Level;
 import com.courseorchard.course.model.PrerequisiteGraph;
 import com.courseorchard.course.repository.CourseRepository;
-import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.repository.UserRepository;
 import java.math.BigDecimal;
@@ -82,9 +81,7 @@ public class CourseService {
     private Course getEditableCourse(long actorId, long courseId) {
         Course course = getCourse(courseId);
         User actor = users.findById(actorId).orElseThrow(() -> new NotFoundException("User", actorId));
-        if (course.getInstructorId() != actorId && actor.getRole() != Role.ADMIN) {
-            throw new BusinessRuleException("only the instructor of '" + course.getTitle() + "' can change it");
-        }
+        course.requireEditableBy(actor);
         return course;
     }
 

@@ -76,6 +76,14 @@ public class RatingService {
         return result;
     }
 
+    public Optional<CourseRating> ratingOf(long studentId, long courseId) {
+        return ratings.findByStudentAndCourse(studentId, courseId);
+    }
+
+    public void removeRating(long studentId, long courseId) {
+        ratings.findByStudentAndCourse(studentId, courseId).ifPresent(r -> ratings.deleteById(r.getId()));
+    }
+
     public int count(long courseId) {
         return ratings.findByCourse(courseId).size();
     }

@@ -10,7 +10,6 @@ import com.courseorchard.practice.model.Flashcard;
 import com.courseorchard.practice.model.PracticeCard;
 import com.courseorchard.practice.repository.FlashcardRepository;
 import com.courseorchard.practice.repository.PracticeCardRepository;
-import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.repository.UserRepository;
 import java.time.Clock;
@@ -43,9 +42,7 @@ public class PracticeService {
     public Flashcard addFlashcard(long actorId, long courseId, String front, String back) {
         Course course = courses.findById(courseId).orElseThrow(() -> new NotFoundException("Course", courseId));
         User actor = users.findById(actorId).orElseThrow(() -> new NotFoundException("User", actorId));
-        if (course.getInstructorId() != actorId && actor.getRole() != Role.ADMIN) {
-            throw new BusinessRuleException("only the instructor of '" + course.getTitle() + "' can add flashcards");
-        }
+        course.requireEditableBy(actor);
         Flashcard card = new Flashcard(courseId, front, back);
         card.markCreated(clock.instant());
         return flashcards.save(card);

@@ -6,16 +6,17 @@ import com.courseorchard.course.model.Course;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.enrollment.model.EnrollmentStatus;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
+import com.courseorchard.quiz.model.GradingMode;
 import com.courseorchard.quiz.model.Question;
 import com.courseorchard.quiz.model.Quiz;
 import com.courseorchard.quiz.model.QuizAttempt;
 import com.courseorchard.quiz.model.QuizResult;
 import com.courseorchard.quiz.repository.QuizAttemptRepository;
 import com.courseorchard.quiz.repository.QuizRepository;
-import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.repository.UserRepository;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Use cases about quizzes: write them, take them, see the results. */
@@ -27,6 +28,7 @@ public class QuizService {
     private final EnrollmentRepository enrollments;
     private final UserRepository users;
     private final Clock clock;
+    private final List<QuizListener> listeners = new ArrayList<>();
 
     public QuizService(QuizRepository quizzes, QuizAttemptRepository attempts, CourseRepository courses,
                        EnrollmentRepository enrollments, UserRepository users, Clock clock) {
@@ -36,6 +38,19 @@ public class QuizService {
         this.enrollments = enrollments;
         this.users = users;
         this.clock = clock;
+    }
+
+    public void addListener(QuizListener listener) {
+        listeners.add(listener);
+    }
+
+    public Quiz changeGradingMode(long actorId, long quizId, GradingMode mode) {
+        Quiz quiz = getQuiz(quizId);
+        Course course = courses.findById(quiz.getCourseId())
+                .orElseThrow(() -> new NotFoundException("Course", quiz.getCourseId()));
+        course.requireEditableBy(users.findById(actorId).orElseThrow(() -> new NotFoundException("User", actorId)));
+        quiz.changeGradingMode(mode);
+        return quizzes.save(quiz);
     }
 
     public Quiz createQuiz(long actorId, long courseId, String title, int passMark) {
@@ -67,7 +82,9 @@ public class QuizService {
         QuizResult result = quiz.grade(answers);
         QuizAttempt attempt = new QuizAttempt(quizId, studentId, answers, result);
         attempt.markCreated(clock.instant());
-        return attempts.save(attempt);
+        attempts.save(attempt);
+        listeners.forEach(l -> l.quizSubmitted(attempt, quiz));
+        return attempt;
     }
 
     public List<Quiz> quizzesOf(long courseId) {
@@ -84,8 +101,6 @@ public class QuizService {
 
     private void requireInstructorOf(long actorId, Course course) {
         User actor = users.findById(actorId).orElseThrow(() -> new NotFoundException("User", actorId));
-        if (course.getInstructorId() != actorId && actor.getRole() != Role.ADMIN) {
-            throw new BusinessRuleException("only the instructor of '" + course.getTitle() + "' can change its quizzes");
-        }
+        course.requireEditableBy(actor);
     }
 }

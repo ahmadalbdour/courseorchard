@@ -13,6 +13,7 @@ public final class Quiz extends BaseEntity {
     private String title;
     private final int passMark;
     private final List<Question> questions = new ArrayList<>();
+    private GradingMode gradingMode = GradingMode.STANDARD;
 
     public Quiz(long courseId, String title, int passMark) {
         if (title == null || title.isBlank()) {
@@ -38,17 +39,18 @@ public final class Quiz extends BaseEntity {
         if (answers.size() != questions.size()) {
             throw new BusinessRuleException("expected " + questions.size() + " answers, got " + answers.size());
         }
-        int score = 0;
-        int max = 0;
-        for (int i = 0; i < questions.size(); i++) {
-            Question q = questions.get(i);
-            max += q.points();
-            if (q.isCorrect(answers.get(i))) {
-                score += q.points();
-            }
+        return gradingMode.policy().grade(questions, answers, passMark);    // Strategy: the mode decides how
+    }
+
+    public void changeGradingMode(GradingMode mode) {
+        if (mode == null) {
+            throw new BusinessRuleException("grading mode is required");
         }
-        boolean passed = score * 100 >= passMark * max;
-        return new QuizResult(score, max, passed);
+        this.gradingMode = mode;
+    }
+
+    public GradingMode getGradingMode() {
+        return gradingMode;
     }
 
     public long getCourseId() {
