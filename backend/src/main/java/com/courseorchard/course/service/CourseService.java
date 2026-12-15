@@ -5,6 +5,7 @@ import com.courseorchard.common.NotFoundException;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Lesson;
 import com.courseorchard.course.model.Level;
+import com.courseorchard.course.model.PrerequisiteGraph;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
@@ -20,11 +21,15 @@ public class CourseService {
     private final CourseRepository courses;
     private final UserRepository users;
     private final Clock clock;
+    private final CourseSearchIndex searchIndex = new CourseSearchIndex();
 
     public CourseService(CourseRepository courses, UserRepository users, Clock clock) {
         this.courses = courses;
         this.users = users;
         this.clock = clock;
+        for (Course c : catalog()) {                    // index the courses that already exist
+            searchIndex.add(c.getId(), c.getTitle());
+        }
     }
 
     public Course createCourse(long instructorId, String title, String summary, Level level, BigDecimal price) {
@@ -52,6 +57,9 @@ public class CourseService {
     public void addPrerequisite(long actorId, long courseId, long requiredCourseId) {
         Course course = getEditableCourse(actorId, courseId);
         getCourse(requiredCourseId);                    // must exist
+        if (PrerequisiteGraph.of(courses.findAll()).reaches(requiredCourseId, courseId)) {
+            throw new BusinessRuleException("that prerequisite would create a cycle");
+        }
         course.addPrerequisite(requiredCourseId);
         courses.save(course);
     }
@@ -59,12 +67,14 @@ public class CourseService {
     public Course publish(long actorId, long courseId) {
         Course course = getEditableCourse(actorId, courseId);
         course.publish();
+        searchIndex.add(course.getId(), course.getTitle());
         return courses.save(course);
     }
 
     public Course archive(long actorId, long courseId) {
         Course course = getEditableCourse(actorId, courseId);
         course.archive();
+        searchIndex.remove(course.getId(), course.getTitle());
         return courses.save(course);
     }
 
@@ -101,6 +111,11 @@ public class CourseService {
                 .filter(c -> c.getTitle().toLowerCase().contains(wanted)
                           || c.getSummary().toLowerCase().contains(wanted))
                 .toList();
+    }
+
+    /** Search as you type: published courses with a title word starting with the prefix (a trie). */
+    public List<Course> suggest(String prefix, int limit) {
+        return searchIndex.suggest(prefix, limit).stream().map(this::getCourse).toList();
     }
 
     public List<Course> coursesOf(long instructorId) {

@@ -16,6 +16,8 @@ import com.courseorchard.enrollment.persistence.InMemoryEnrollmentRepository;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
 import com.courseorchard.enrollment.service.EnrollmentService;
 import com.courseorchard.enrollment.service.ReportService;
+import com.courseorchard.learningpath.model.LearningPath;
+import com.courseorchard.learningpath.service.LearningPathService;
 import com.courseorchard.notification.delivery.ConsoleEmailSender;
 import com.courseorchard.notification.model.Notification;
 import com.courseorchard.notification.persistence.FileNotificationRepository;
@@ -79,6 +81,7 @@ public class ConsoleApp {
     private static NotificationService notificationService;
     private static PracticeService practiceService;
     private static RatingService ratingService;
+    private static LearningPathService learningPathService;
     private static final Deque<long[]> finishedLessons = new ArrayDeque<>();   // undo stack: {enrollmentId, lessonId}
     private static User currentUser;
 
@@ -114,6 +117,7 @@ public class ConsoleApp {
         practiceService = new PracticeService(flashcardRepository, practiceCardRepository, courseRepository,
                 enrollmentRepository, userRepository, clock);
         ratingService = new RatingService(ratingRepository, enrollmentRepository, courseRepository, clock);
+        learningPathService = new LearningPathService(courseRepository, enrollmentRepository);
 
         if (userService.allUsers().isEmpty()) {           // first run: fill with sample data
             DemoData.seed(userService, courseService, enrollmentService, quizService);
@@ -173,6 +177,13 @@ public class ConsoleApp {
         ConsoleIO.printTitle("Courses");
         String text = ConsoleIO.readLine("Search (Enter = all)");
         List<Course> courses = text.isEmpty() ? courseService.catalog() : courseService.search(text);
+        if (!text.isEmpty()) {
+            List<String> titles = courseService.suggest(text, 5).stream().map(Course::getTitle).toList();
+            System.out.println("Words starting with '" + text + "': " + (titles.isEmpty() ? "none" : titles));
+            if (courses.isEmpty()) {
+                courses = courseService.suggest(text, 10);
+            }
+        }
         String[][] rows = new String[courses.size()][];
         for (int i = 0; i < courses.size(); i++) {
             Course c = courses.get(i);
@@ -195,6 +206,8 @@ public class ConsoleApp {
         System.out.println("Level: " + course.getLevel().label() + "   Price: " + price(course)
                 + "   Instructor: " + userService.getUser(course.getInstructorId()).getFullName());
         if (!course.getPrerequisiteIds().isEmpty()) {
+            LearningPath path = learningPathService.remainingFor(currentUser.getId(), course.getId());
+            System.out.println("Learning path: " + path + "  (" + path.totalMinutes() + " min)");
             System.out.print("Take first:");
             for (long requiredId : course.getPrerequisiteIds()) {
                 System.out.print(" [" + courseService.getCourse(requiredId).getTitle() + "]");
