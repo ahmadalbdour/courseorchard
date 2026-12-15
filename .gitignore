@@ -1,0 +1,7 @@
+out/
+bin/
+target/
+.metadata/
+.settings/
+.classpath
+.project
