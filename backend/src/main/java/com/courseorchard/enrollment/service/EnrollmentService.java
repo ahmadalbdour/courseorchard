@@ -58,6 +58,12 @@ public class EnrollmentService {
         return enrollments.save(enrollment);
     }
 
+    public Enrollment undoLesson(long enrollmentId, long lessonId) {
+        Enrollment enrollment = getEnrollment(enrollmentId);
+        enrollment.undoLesson(lessonId);
+        return enrollments.save(enrollment);
+    }
+
     public void cancel(long enrollmentId) {
         Enrollment enrollment = getEnrollment(enrollmentId);
         enrollment.cancel();

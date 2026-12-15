@@ -4,6 +4,8 @@ import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Level;
 import com.courseorchard.course.service.CourseService;
 import com.courseorchard.enrollment.service.EnrollmentService;
+import com.courseorchard.practice.service.PracticeService;
+import com.courseorchard.rating.service.RatingService;
 import com.courseorchard.quiz.model.Question;
 import com.courseorchard.quiz.model.Quiz;
 import com.courseorchard.quiz.service.QuizService;
@@ -72,5 +74,24 @@ public final class DemoData {
                 "What does a method's return type void mean?",
                 List.of("It returns zero", "It returns nothing", "It returns null"), 1, 2));
         quizzes.submit(sara.getId(), javaQuiz.getId(), List.of(1, 0, 0));
+    }
+
+    /** v0.7: flashcards and ratings. Runs once, also on data saved by older versions. */
+    public static void seedSmartFeatures(UserService users, CourseService courses, EnrollmentService enrollments,
+                                         PracticeService practice, RatingService ratings) {
+        Course java = courses.getBySlug("java-from-zero");
+        Course sql = courses.getBySlug("sql-databases");
+        long oliver = java.getInstructorId();
+        practice.addFlashcard(oliver, java.getId(), "Which command compiles Hello.java?", "javac Hello.java");
+        practice.addFlashcard(oliver, java.getId(), "What does `final` mean for a variable?", "It can be assigned only once");
+        practice.addFlashcard(oliver, java.getId(), "What is the last index of an array of length n?", "n - 1");
+        User sara = users.allUsers().stream().filter(u -> u.getFullName().equals("Sara Fox")).findFirst().orElseThrow();
+        User walter = users.allUsers().stream().filter(u -> u.getFullName().equals("Walter Nelson")).findFirst()
+                .orElseThrow();
+        ratings.rate(sara.getId(), java.getId(), 5, "Clear and practical");
+        enrollments.enroll(walter.getId(), sql.getId());
+        enrollments.enroll(walter.getId(), java.getId());
+        ratings.rate(walter.getId(), sql.getId(), 4, "Good examples");
+        ratings.rate(walter.getId(), java.getId(), 4, "");
     }
 }

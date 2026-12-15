@@ -22,6 +22,15 @@ import com.courseorchard.notification.persistence.FileNotificationRepository;
 import com.courseorchard.notification.persistence.InMemoryNotificationRepository;
 import com.courseorchard.notification.repository.NotificationRepository;
 import com.courseorchard.notification.service.NotificationService;
+import com.courseorchard.practice.model.Flashcard;
+import com.courseorchard.practice.model.PracticeCard;
+import com.courseorchard.practice.persistence.FileFlashcardRepository;
+import com.courseorchard.practice.persistence.FilePracticeCardRepository;
+import com.courseorchard.practice.persistence.InMemoryFlashcardRepository;
+import com.courseorchard.practice.persistence.InMemoryPracticeCardRepository;
+import com.courseorchard.practice.repository.FlashcardRepository;
+import com.courseorchard.practice.repository.PracticeCardRepository;
+import com.courseorchard.practice.service.PracticeService;
 import com.courseorchard.quiz.model.Question;
 import com.courseorchard.quiz.model.Quiz;
 import com.courseorchard.quiz.model.QuizAttempt;
@@ -32,6 +41,10 @@ import com.courseorchard.quiz.persistence.InMemoryQuizRepository;
 import com.courseorchard.quiz.repository.QuizAttemptRepository;
 import com.courseorchard.quiz.repository.QuizRepository;
 import com.courseorchard.quiz.service.QuizService;
+import com.courseorchard.rating.persistence.FileRatingRepository;
+import com.courseorchard.rating.persistence.InMemoryRatingRepository;
+import com.courseorchard.rating.repository.RatingRepository;
+import com.courseorchard.rating.service.RatingService;
 import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.persistence.FileUserRepository;
@@ -41,7 +54,9 @@ import com.courseorchard.user.service.UserService;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.Executors;
 
@@ -54,7 +69,7 @@ import java.util.concurrent.Executors;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.6";
+    static final String VERSION = "0.7";
 
     private static UserService userService;
     private static CourseService courseService;
@@ -62,6 +77,9 @@ public class ConsoleApp {
     private static QuizService quizService;
     private static ReportService reportService;
     private static NotificationService notificationService;
+    private static PracticeService practiceService;
+    private static RatingService ratingService;
+    private static final Deque<long[]> finishedLessons = new ArrayDeque<>();   // undo stack: {enrollmentId, lessonId}
     private static User currentUser;
 
     /** Run with --memory to keep everything in memory; by default data is saved in the data/ folder. */
@@ -88,8 +106,20 @@ public class ConsoleApp {
         notificationService = new NotificationService(notificationRepository, userRepository,
                 new ConsoleEmailSender(800), Executors.newVirtualThreadPerTaskExecutor(), clock);
 
+        FlashcardRepository flashcardRepository =
+                inMemory ? new InMemoryFlashcardRepository() : new FileFlashcardRepository(data);
+        PracticeCardRepository practiceCardRepository =
+                inMemory ? new InMemoryPracticeCardRepository() : new FilePracticeCardRepository(data);
+        RatingRepository ratingRepository = inMemory ? new InMemoryRatingRepository() : new FileRatingRepository(data);
+        practiceService = new PracticeService(flashcardRepository, practiceCardRepository, courseRepository,
+                enrollmentRepository, userRepository, clock);
+        ratingService = new RatingService(ratingRepository, enrollmentRepository, courseRepository, clock);
+
         if (userService.allUsers().isEmpty()) {           // first run: fill with sample data
             DemoData.seed(userService, courseService, enrollmentService, quizService);
+        }
+        if (flashcardRepository.findAll().isEmpty()) {    // v0.7 features, also for data saved by v0.6
+            DemoData.seedSmartFeatures(userService, courseService, enrollmentService, practiceService, ratingService);
         }
         currentUser = userService.allUsers().stream()
                 .filter(u -> u.getRole() == Role.STUDENT).findFirst().orElseThrow();
@@ -98,7 +128,7 @@ public class ConsoleApp {
         boolean running = true;
         while (running) {
             printMainMenu();
-            int choice = ConsoleIO.readInt("Choose", 0, 7);
+            int choice = ConsoleIO.readInt("Choose", 0, 8);
             try {
                 switch (choice) {
                     case 1 -> browseCourses();
@@ -108,6 +138,7 @@ public class ConsoleApp {
                     case 5 -> reports();
                     case 6 -> switchUser();
                     case 7 -> about();
+                    case 8 -> undoLastLesson();
                     case 0 -> running = false;
                 }
             } catch (BusinessRuleException | NotFoundException e) {
@@ -134,6 +165,7 @@ public class ConsoleApp {
         System.out.println("5. Reports");
         System.out.println("6. Switch user");
         System.out.println("7. About CourseOrchard");
+        System.out.println("8. Undo last finished lesson");
         System.out.println("0. Exit");
     }
 
@@ -169,6 +201,8 @@ public class ConsoleApp {
             }
             System.out.println();
         }
+        ratingService.averageStars(course.getId()).ifPresent(avg -> System.out.println(
+                "Rating: " + String.format("%.1f", avg) + " / 5 (" + ratingService.count(course.getId()) + " ratings)"));
         for (Lesson lesson : course.getLessons()) {
             System.out.println("  " + lesson);
         }
@@ -211,11 +245,19 @@ public class ConsoleApp {
         for (Quiz quiz : quizzes) {
             System.out.println("  Quiz #" + quiz.getId() + ": " + quiz.getTitle());
         }
-        System.out.println("1. Mark a lesson as finished   2. Take a quiz   0. Back");
-        int choice = ConsoleIO.readInt("Choose", 0, 2);
-        if (choice == 1) {
+        System.out.println("1. Mark a lesson as finished   2. Take a quiz   3. Practice cards   4. Rate   0. Back");
+        int choice = ConsoleIO.readInt("Choose", 0, 4);
+        if (choice == 3) {
+            practice(course);
+        } else if (choice == 4) {
+            int stars = ConsoleIO.readInt("Stars", 1, 5);
+            ratingService.rate(currentUser.getId(), course.getId(), stars, ConsoleIO.readLine("Comment"));
+            System.out.println("Thank you! Average now " + String.format("%.1f",
+                    ratingService.averageStars(course.getId()).orElse(0)));
+        } else if (choice == 1) {
             long lessonId = ConsoleIO.readId("Lesson #");
             Enrollment updated = enrollmentService.completeLesson(id, lessonId);
+            finishedLessons.push(new long[] {id, lessonId});
             System.out.println("Well done! Progress: " + enrollmentService.progress(id));
             if (updated.getStatus() == EnrollmentStatus.COMPLETED) {
                 notificationService.notify(currentUser.getId(), "Congratulations, you finished " + course.getTitle());
@@ -244,6 +286,36 @@ public class ConsoleApp {
         }
     }
 
+    static void practice(Course course) {
+        int added = practiceService.startPractice(currentUser.getId(), course.getId());
+        if (added > 0) {
+            System.out.println(added + " new cards added to your practice box.");
+        }
+        List<PracticeCard> due = practiceService.dueToday(currentUser.getId());
+        System.out.println(due.size() + " card(s) due today, earliest first.");
+        for (PracticeCard card : due) {
+            Flashcard f = practiceService.getFlashcard(card.getFlashcardId());
+            System.out.println("\n[box " + card.getBox() + "] " + f.getFront());
+            ConsoleIO.readLine("Press Enter to see the answer");
+            System.out.println("Answer: " + f.getBack());
+            PracticeCard updated = practiceService.answer(currentUser.getId(), card.getId(),
+                    ConsoleIO.confirm("Did you know it?"));
+            System.out.println("Next review: " + updated.getDueDate() + " (box " + updated.getBox() + ")");
+        }
+    }
+
+    static void undoLastLesson() {
+        ConsoleIO.printTitle("Undo");
+        if (finishedLessons.isEmpty()) {
+            System.out.println("Nothing to undo.");
+            return;
+        }
+        long[] last = finishedLessons.pop();                  // LIFO: the most recent action first
+        enrollmentService.undoLesson(last[0], last[1]);
+        System.out.println("Lesson #" + last[1] + " is no longer marked as finished. Progress: "
+                + enrollmentService.progress(last[0]));
+    }
+
     static void notifications() {
         ConsoleIO.printTitle("Notifications");
         List<Notification> inbox = notificationService.inbox(currentUser.getId());
@@ -264,8 +336,8 @@ public class ConsoleApp {
             return;
         }
         System.out.println("1. My courses   2. New course   3. Add a lesson   4. Publish");
-        System.out.println("5. New quiz     6. Add a question                          0. Back");
-        int choice = ConsoleIO.readInt("Choose", 0, 6);
+        System.out.println("5. New quiz     6. Add a question   7. Add a flashcard     0. Back");
+        int choice = ConsoleIO.readInt("Choose", 0, 7);
         switch (choice) {
             case 1 -> printMyCourses();
             case 2 -> createCourse();
@@ -280,6 +352,11 @@ public class ConsoleApp {
                 System.out.println("Quiz #" + quiz.getId() + " created. Add questions with option 6.");
             }
             case 6 -> addQuestion();
+            case 7 -> {
+                practiceService.addFlashcard(currentUser.getId(), ConsoleIO.readId("Course #"),
+                        ConsoleIO.readNonBlank("Front (question)"), ConsoleIO.readNonBlank("Back (answer)"));
+                System.out.println("Flashcard added.");
+            }
             default -> { }
         }
     }
@@ -315,6 +392,7 @@ public class ConsoleApp {
         }
         ConsoleIO.printTable(new String[] {"Course", "Enrolled", "Completed", "Completion", "Avg quiz"}, rows);
         System.out.println("Enrollments by status: " + reportService.enrollmentsByStatus());
+        System.out.println("Top rated: " + ratingService.topRated(3));
     }
 
     static void printMyCourses() {

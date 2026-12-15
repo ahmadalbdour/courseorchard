@@ -36,6 +36,17 @@ public final class Enrollment extends BaseEntity {
         }
     }
 
+    /** Takes back a lesson marked by mistake. A completed course becomes active again. */
+    public void undoLesson(long lessonId) {
+        if (!completedLessonIds.remove(lessonId)) {
+            throw new BusinessRuleException("lesson " + lessonId + " was not marked as finished");
+        }
+        if (status == EnrollmentStatus.COMPLETED) {
+            status = EnrollmentStatus.ACTIVE;
+            completedAt = null;
+        }
+    }
+
     public void cancel() {
         if (status != EnrollmentStatus.ACTIVE) {
             throw new BusinessRuleException("only an active enrollment can be cancelled");
