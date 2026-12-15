@@ -35,4 +35,80 @@ public class ConsoleIO {
             System.out.println("Please enter a number from " + min + " to " + max + ".");
         }
     }
+
+    /** Asks a question and returns the answer without spaces at the start or the end. */
+    public static String readLine(String prompt) {
+        System.out.print(prompt + ": ");
+        return IN.nextLine().strip();
+    }
+
+    /** Like readLine, but keeps asking until the answer is not empty. */
+    public static String readNonBlank(String prompt) {
+        String answer = readLine(prompt);
+        while (answer.isEmpty()) {
+            System.out.println("This field is required.");
+            answer = readLine(prompt);
+        }
+        return answer;
+    }
+
+    /** Asks a yes/no question. Accepts y, yes, n, no in any letter case. */
+    public static boolean confirm(String question) {
+        while (true) {
+            String answer = readLine(question + " (y/n)").toLowerCase();
+            if (answer.equals("y") || answer.equals("yes")) {
+                return true;
+            }
+            if (answer.equals("n") || answer.equals("no")) {
+                return false;
+            }
+            System.out.println("Please answer y or n.");
+        }
+    }
+
+    /**
+     * Prints rows as a table with aligned columns, for example:
+     * <pre>
+     * #  | Title             | Level
+     * ---+-------------------+---------
+     * 1  | Java from Zero    | Beginner
+     * </pre>
+     */
+    public static void printTable(String[] headers, String[][] rows) {
+        int[] widths = new int[headers.length];
+        for (int c = 0; c < headers.length; c++) {
+            widths[c] = headers[c].length();
+        }
+        for (String[] row : rows) {
+            for (int c = 0; c < row.length; c++) {
+                widths[c] = Math.max(widths[c], row[c].length());
+            }
+        }
+        printRow(headers, widths);
+        StringBuilder line = new StringBuilder();
+        for (int c = 0; c < widths.length; c++) {
+            if (c > 0) {
+                line.append("-+-");
+            }
+            line.append("-".repeat(widths[c]));
+        }
+        System.out.println(line);
+        for (String[] row : rows) {
+            printRow(row, widths);
+        }
+        if (rows.length == 0) {
+            System.out.println("(nothing to show)");
+        }
+    }
+
+    private static void printRow(String[] cells, int[] widths) {
+        StringBuilder line = new StringBuilder();
+        for (int c = 0; c < cells.length; c++) {
+            if (c > 0) {
+                line.append(" | ");
+            }
+            line.append(String.format("%-" + widths[c] + "s", cells[c]));
+        }
+        System.out.println(line.toString().stripTrailing());
+    }
 }
