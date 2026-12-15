@@ -10,11 +10,18 @@ import com.courseorchard.course.persistence.InMemoryCourseRepository;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.course.service.CourseService;
 import com.courseorchard.enrollment.model.Enrollment;
+import com.courseorchard.enrollment.model.EnrollmentStatus;
 import com.courseorchard.enrollment.persistence.FileEnrollmentRepository;
 import com.courseorchard.enrollment.persistence.InMemoryEnrollmentRepository;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
 import com.courseorchard.enrollment.service.EnrollmentService;
 import com.courseorchard.enrollment.service.ReportService;
+import com.courseorchard.notification.delivery.ConsoleEmailSender;
+import com.courseorchard.notification.model.Notification;
+import com.courseorchard.notification.persistence.FileNotificationRepository;
+import com.courseorchard.notification.persistence.InMemoryNotificationRepository;
+import com.courseorchard.notification.repository.NotificationRepository;
+import com.courseorchard.notification.service.NotificationService;
 import com.courseorchard.quiz.model.Question;
 import com.courseorchard.quiz.model.Quiz;
 import com.courseorchard.quiz.model.QuizAttempt;
@@ -36,6 +43,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
 
 /**
  * CourseOrchard in the console: the first face of our learning platform.
@@ -46,13 +54,14 @@ import java.util.List;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.5";
+    static final String VERSION = "0.6";
 
     private static UserService userService;
     private static CourseService courseService;
     private static EnrollmentService enrollmentService;
     private static QuizService quizService;
     private static ReportService reportService;
+    private static NotificationService notificationService;
     private static User currentUser;
 
     /** Run with --memory to keep everything in memory; by default data is saved in the data/ folder. */
@@ -74,6 +83,10 @@ public class ConsoleApp {
         quizService = new QuizService(quizRepository, attemptRepository, courseRepository,
                 enrollmentRepository, userRepository, clock);
         reportService = new ReportService(courseRepository, enrollmentRepository, quizRepository, attemptRepository);
+        NotificationRepository notificationRepository =
+                inMemory ? new InMemoryNotificationRepository() : new FileNotificationRepository(data);
+        notificationService = new NotificationService(notificationRepository, userRepository,
+                new ConsoleEmailSender(800), Executors.newVirtualThreadPerTaskExecutor(), clock);
 
         if (userService.allUsers().isEmpty()) {           // first run: fill with sample data
             DemoData.seed(userService, courseService, enrollmentService, quizService);
@@ -85,21 +98,23 @@ public class ConsoleApp {
         boolean running = true;
         while (running) {
             printMainMenu();
-            int choice = ConsoleIO.readInt("Choose", 0, 6);
+            int choice = ConsoleIO.readInt("Choose", 0, 7);
             try {
                 switch (choice) {
                     case 1 -> browseCourses();
                     case 2 -> myLearning();
-                    case 3 -> teach();
-                    case 4 -> reports();
-                    case 5 -> switchUser();
-                    case 6 -> about();
+                    case 3 -> notifications();
+                    case 4 -> teach();
+                    case 5 -> reports();
+                    case 6 -> switchUser();
+                    case 7 -> about();
                     case 0 -> running = false;
                 }
             } catch (BusinessRuleException | NotFoundException e) {
                 System.out.println("Sorry: " + e.getMessage());
             }
         }
+        notificationService.close();                      // let the last emails finish
         System.out.println("Goodbye. Keep learning!");
     }
 
@@ -114,10 +129,11 @@ public class ConsoleApp {
         ConsoleIO.printTitle("Main menu - " + currentUser.getFullName() + " (" + currentUser.getRole().label() + ")");
         System.out.println("1. Browse courses");
         System.out.println("2. My learning");
-        System.out.println("3. Teach");
-        System.out.println("4. Reports");
-        System.out.println("5. Switch user");
-        System.out.println("6. About CourseOrchard");
+        System.out.println("3. Notifications (" + notificationService.unreadCount(currentUser.getId()) + " new)");
+        System.out.println("4. Teach");
+        System.out.println("5. Reports");
+        System.out.println("6. Switch user");
+        System.out.println("7. About CourseOrchard");
         System.out.println("0. Exit");
     }
 
@@ -159,6 +175,9 @@ public class ConsoleApp {
         if (currentUser.getRole() == Role.STUDENT && ConsoleIO.confirm("Enroll in this course?")) {
             enrollmentService.enroll(currentUser.getId(), course.getId());
             System.out.println("Enrolled. Find it under 'My learning'.");
+            notificationService.notify(currentUser.getId(), "You enrolled in " + course.getTitle());
+            notificationService.notify(course.getInstructorId(),
+                    currentUser.getFullName() + " joined " + course.getTitle());
         }
     }
 
@@ -196,8 +215,11 @@ public class ConsoleApp {
         int choice = ConsoleIO.readInt("Choose", 0, 2);
         if (choice == 1) {
             long lessonId = ConsoleIO.readId("Lesson #");
-            enrollmentService.completeLesson(id, lessonId);
+            Enrollment updated = enrollmentService.completeLesson(id, lessonId);
             System.out.println("Well done! Progress: " + enrollmentService.progress(id));
+            if (updated.getStatus() == EnrollmentStatus.COMPLETED) {
+                notificationService.notify(currentUser.getId(), "Congratulations, you finished " + course.getTitle());
+            }
         } else if (choice == 2) {
             takeQuiz(quizService.getQuiz(ConsoleIO.readId("Quiz #")));
         }
@@ -217,6 +239,22 @@ public class ConsoleApp {
         }
         QuizAttempt attempt = quizService.submit(currentUser.getId(), quiz.getId(), answers);
         System.out.println("Result: " + attempt.getResult());
+        if (attempt.getResult().passed()) {
+            notificationService.notify(currentUser.getId(), "You passed " + quiz.getTitle());
+        }
+    }
+
+    static void notifications() {
+        ConsoleIO.printTitle("Notifications");
+        List<Notification> inbox = notificationService.inbox(currentUser.getId());
+        if (inbox.isEmpty()) {
+            System.out.println("Nothing yet.");
+            return;
+        }
+        for (Notification n : inbox) {
+            System.out.println((n.isRead() ? "   " : " * ") + n.getMessage());
+        }
+        notificationService.markAllRead(currentUser.getId());
     }
 
     static void teach() {
