@@ -1,6 +1,9 @@
 package com.courseorchard.console;
 
 import com.courseorchard.common.BusinessRuleException;
+import com.courseorchard.common.TransactionRunner;
+import com.courseorchard.common.jdbc.Database;
+import com.courseorchard.common.jdbc.Migrations;
 import com.courseorchard.console.command.Command;
 import com.courseorchard.console.command.FinishLessonCommand;
 import com.courseorchard.console.command.RateCourseCommand;
@@ -58,7 +61,7 @@ import java.util.concurrent.Executors;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.9";
+    static final String VERSION = "0.10";
 
     private static UserService userService;
     private static CourseService courseService;
@@ -75,8 +78,7 @@ public class ConsoleApp {
     /** Run with --memory to keep everything in memory; by default data is saved in the data/ folder. */
     public static void main(String[] args) {
         Clock clock = Clock.systemDefaultZone();
-        Storage storage = List.of(args).contains("--memory")          // Abstract Factory: one choice, one place
-                ? new MemoryStorage() : new FileStorage(Path.of("data"));
+        Storage storage = chooseStorage(List.of(args));                // Abstract Factory: one choice, one place
         UserRepository userRepository = storage.users();
         CourseRepository courseRepository = storage.courses();
         EnrollmentRepository enrollmentRepository = storage.enrollments();
@@ -86,9 +88,11 @@ public class ConsoleApp {
 
         userService = new UserService(userRepository, clock);
         courseService = new CourseService(courseRepository, userRepository, clock);
-        enrollmentService = new EnrollmentService(enrollmentRepository, courseRepository, userRepository, clock);
+        TransactionRunner transactions = storage.transactions();
+        enrollmentService = new EnrollmentService(enrollmentRepository, courseRepository, userRepository, clock,
+                transactions);
         quizService = new QuizService(quizRepository, attemptRepository, courseRepository,
-                enrollmentRepository, userRepository, clock);
+                enrollmentRepository, userRepository, clock, transactions);
         reportService = new ReportService(courseRepository, enrollmentRepository, quizRepository, attemptRepository);
         EmailSender email = new RetryingEmailSender(new ConsoleEmailSender(800), 3);          // Decorator
         notificationService = new NotificationService(storage.notifications(), userRepository, email,
@@ -133,6 +137,20 @@ public class ConsoleApp {
         }
         notificationService.close();                      // let the last emails finish
         System.out.println("Goodbye. Keep learning!");
+    }
+
+    /** --memory: nothing saved · --db: MySQL (v0.10) · default: CSV files in data/. */
+    static Storage chooseStorage(List<String> args) {
+        if (args.contains("--memory")) {
+            return new MemoryStorage();
+        }
+        if (args.contains("--db")) {
+            Database database = Database.fromEnvironment();
+            List<String> ran = Migrations.migrate(database);
+            System.out.println("Database " + database.url() + (ran.isEmpty() ? " is up to date" : " migrated: " + ran));
+            return new JdbcStorage(database);
+        }
+        return new FileStorage(Path.of("data"));
     }
 
     /** Runs a command and remembers it so it can be undone (Command pattern). */

@@ -7,7 +7,7 @@
     <!-- coordinates: who, what, which version -->
     <groupId>com.courseorchard</groupId>
     <artifactId>courseorchard-backend</artifactId>
-    <version>0.9.0</version>
+    <version>0.10.0</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -16,6 +16,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>6.1.3</junit.version>
         <mockito.version>5.25.0</mockito.version>
+        <mysql.version>26.10.0</mysql.version>
+        <h2.version>2.5.252</h2.version>
     </properties>
 
     <dependencyManagement>
@@ -32,6 +34,20 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- the MySQL JDBC driver: only needed when the program runs (our code uses java.sql) -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- H2: a small database inside the test JVM, in MySQL mode, for integration tests -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -62,6 +78,16 @@
                     <execution>
                         <goals><goal>properties</goal></goals>
                     </execution>
+                    <execution>
+                        <!-- copies the runtime jars (the MySQL driver) to target/lib -->
+                        <id>copy-libs</id>
+                        <phase>package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <plugin>
@@ -81,6 +107,9 @@
                     <archive>
                         <manifest>
                             <mainClass>com.courseorchard.console.ConsoleApp</mainClass>
+                            <!-- java -jar finds the driver in lib/ next to the jar -->
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>lib/</classpathPrefix>
                         </manifest>
                     </archive>
                 </configuration>

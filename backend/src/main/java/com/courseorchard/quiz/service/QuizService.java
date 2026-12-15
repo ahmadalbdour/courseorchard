@@ -2,6 +2,7 @@ package com.courseorchard.quiz.service;
 
 import com.courseorchard.common.BusinessRuleException;
 import com.courseorchard.common.NotFoundException;
+import com.courseorchard.common.TransactionRunner;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.enrollment.model.EnrollmentStatus;
@@ -28,6 +29,7 @@ public class QuizService {
     private final EnrollmentRepository enrollments;
     private final UserRepository users;
     private final Clock clock;
+    private final TransactionRunner transactions;
     /** How many times a student may submit the same quiz (added with TDD in Chapter 5). */
     public static final int MAX_ATTEMPTS = 3;
 
@@ -35,12 +37,20 @@ public class QuizService {
 
     public QuizService(QuizRepository quizzes, QuizAttemptRepository attempts, CourseRepository courses,
                        EnrollmentRepository enrollments, UserRepository users, Clock clock) {
+        this(quizzes, attempts, courses, enrollments, users, clock, TransactionRunner.none());
+    }
+
+    /** Added in v0.10: counting the attempts and saving the new one happen in one transaction. */
+    public QuizService(QuizRepository quizzes, QuizAttemptRepository attempts, CourseRepository courses,
+                       EnrollmentRepository enrollments, UserRepository users, Clock clock,
+                       TransactionRunner transactions) {
         this.quizzes = quizzes;
         this.attempts = attempts;
         this.courses = courses;
         this.enrollments = enrollments;
         this.users = users;
         this.clock = clock;
+        this.transactions = transactions;
     }
 
     public void addListener(QuizListener listener) {
@@ -75,6 +85,10 @@ public class QuizService {
 
     /** Grades the answers and keeps the attempt. Only students enrolled in the course may submit. */
     public QuizAttempt submit(long studentId, long quizId, List<Integer> answers) {
+        return transactions.inTransaction(() -> doSubmit(studentId, quizId, answers));
+    }
+
+    private QuizAttempt doSubmit(long studentId, long quizId, List<Integer> answers) {
         Quiz quiz = getQuiz(quizId);
         boolean enrolled = enrollments.findByStudentAndCourse(studentId, quiz.getCourseId())
                 .filter(e -> e.getStatus() != EnrollmentStatus.CANCELLED)

@@ -2,6 +2,7 @@ package com.courseorchard.enrollment.service;
 
 import com.courseorchard.common.BusinessRuleException;
 import com.courseorchard.common.NotFoundException;
+import com.courseorchard.common.TransactionRunner;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.enrollment.model.Enrollment;
@@ -23,14 +24,22 @@ public class EnrollmentService {
     private final CourseRepository courses;
     private final UserRepository users;
     private final Clock clock;
+    private final TransactionRunner transactions;
     private final List<EnrollmentListener> listeners = new ArrayList<>();
 
     public EnrollmentService(EnrollmentRepository enrollments, CourseRepository courses,
                              UserRepository users, Clock clock) {
+        this(enrollments, courses, users, clock, TransactionRunner.none());
+    }
+
+    /** Added in v0.10: with a database, enrolling and finishing a lesson each run as one transaction. */
+    public EnrollmentService(EnrollmentRepository enrollments, CourseRepository courses,
+                             UserRepository users, Clock clock, TransactionRunner transactions) {
         this.enrollments = enrollments;
         this.courses = courses;
         this.users = users;
         this.clock = clock;
+        this.transactions = transactions;
     }
 
     /** Observer: anyone interested registers once; the service tells all of them. */
@@ -39,6 +48,10 @@ public class EnrollmentService {
     }
 
     public Enrollment enroll(long studentId, long courseId) {
+        return transactions.inTransaction(() -> doEnroll(studentId, courseId));
+    }
+
+    private Enrollment doEnroll(long studentId, long courseId) {
         User student = users.findById(studentId).orElseThrow(() -> new NotFoundException("User", studentId));
         if (student.getRole() != Role.STUDENT) {
             throw new BusinessRuleException("only students can enroll");
@@ -63,6 +76,10 @@ public class EnrollmentService {
     }
 
     public Enrollment completeLesson(long enrollmentId, long lessonId) {
+        return transactions.inTransaction(() -> doCompleteLesson(enrollmentId, lessonId));
+    }
+
+    private Enrollment doCompleteLesson(long enrollmentId, long lessonId) {
         Enrollment enrollment = getEnrollment(enrollmentId);
         Course course = getCourse(enrollment.getCourseId());
         course.findLesson(lessonId).orElseThrow(() -> new NotFoundException("Lesson", lessonId));

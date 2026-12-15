@@ -1,5 +1,6 @@
 package com.courseorchard.console;
 
+import com.courseorchard.common.TransactionRunner;
 import com.courseorchard.user.repository.UserRepository;
 import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.enrollment.repository.EnrollmentRepository;
@@ -33,4 +34,9 @@ public interface Storage {
     PracticeCardRepository practiceCards();
 
     RatingRepository ratings();
+
+    /** Added in v0.10. Memory and files have no transactions; JdbcStorage returns a real one. */
+    default TransactionRunner transactions() {
+        return TransactionRunner.none();
+    }
 }
