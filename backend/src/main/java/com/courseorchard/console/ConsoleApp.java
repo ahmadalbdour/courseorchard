@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
  */
 public class ConsoleApp {
 
-    static final String VERSION = "0.8";
+    static final String VERSION = "0.9";
 
     private static UserService userService;
     private static CourseService courseService;

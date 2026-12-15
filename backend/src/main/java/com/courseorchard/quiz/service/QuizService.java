@@ -28,6 +28,9 @@ public class QuizService {
     private final EnrollmentRepository enrollments;
     private final UserRepository users;
     private final Clock clock;
+    /** How many times a student may submit the same quiz (added with TDD in Chapter 5). */
+    public static final int MAX_ATTEMPTS = 3;
+
     private final List<QuizListener> listeners = new ArrayList<>();
 
     public QuizService(QuizRepository quizzes, QuizAttemptRepository attempts, CourseRepository courses,
@@ -79,12 +82,19 @@ public class QuizService {
         if (!enrolled) {
             throw new BusinessRuleException("enroll in the course before taking its quiz");
         }
+        if (attemptsUsed(studentId, quizId) >= MAX_ATTEMPTS) {
+            throw new BusinessRuleException("no attempts left for '" + quiz.getTitle() + "' (maximum " + MAX_ATTEMPTS + ")");
+        }
         QuizResult result = quiz.grade(answers);
         QuizAttempt attempt = new QuizAttempt(quizId, studentId, answers, result);
         attempt.markCreated(clock.instant());
         attempts.save(attempt);
         listeners.forEach(l -> l.quizSubmitted(attempt, quiz));
         return attempt;
+    }
+
+    private long attemptsUsed(long studentId, long quizId) {
+        return attempts.findByQuiz(quizId).stream().filter(a -> a.getStudentId() == studentId).count();
     }
 
     public List<Quiz> quizzesOf(long courseId) {
