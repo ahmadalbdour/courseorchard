@@ -1,0 +1,50 @@
+/* Base: sensible defaults for every page. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;          /* width includes padding and border (the box model, 7.4) */
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+h1, h2, h3 {
+  line-height: 1.25;
+  color: var(--color-brand);
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-brand);
+}
+
+a:hover {
+  color: var(--color-accent);
+}
+
+img {
+  max-width: 100%;
+}
+
+code {
+  font-family: var(--font-code);
+}
+
+.container {
+  width: min(100% - 2rem, var(--max-width));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -1,0 +1,45 @@
+{
+  "id": 2,
+  "slug": "sql-databases",
+  "title": "SQL & Databases",
+  "summary": "Store and query data like a professional.",
+  "level": "BEGINNER",
+  "price": "0.00",
+  "status": "PUBLISHED",
+  "instructor": {
+    "id": 3,
+    "fullName": "Rose Scott"
+  },
+  "lessons": [
+    {
+      "id": 6,
+      "position": 0,
+      "title": "Tables, rows and columns",
+      "durationMinutes": 18
+    },
+    {
+      "id": 7,
+      "position": 1,
+      "title": "SELECT and WHERE",
+      "durationMinutes": 26
+    },
+    {
+      "id": 8,
+      "position": 2,
+      "title": "JOIN",
+      "durationMinutes": 32
+    },
+    {
+      "id": 9,
+      "position": 3,
+      "title": "GROUP BY",
+      "durationMinutes": 22
+    }
+  ],
+  "totalMinutes": 98,
+  "prerequisites": [],
+  "rating": {
+    "average": 4.0,
+    "count": 1
+  }
+}

@@ -44,6 +44,17 @@ Integration tests use H2, a small database inside the test JVM, so `mvn verify` 
 
 The test coverage report is in `backend/target/site/jacoco/index.html`.
 
+## The website (from v1.0)
+
+```
+cd frontend
+jwebserver -p 8000          # the small web server that comes with the JDK (18+)
+```
+
+Open http://127.0.0.1:8000/ . The pages read JSON from `frontend/mock-api/v1`, shaped exactly like the
+future REST API; Chapter 8 switches `BASE_URL` in `frontend/js/api.js` to the real server.
+Opening `index.html` as a file does not work: browsers only load JavaScript modules over HTTP.
+
 ## Project structure
 
 ```
@@ -56,8 +67,9 @@ backend/src/main/java/com/courseorchard/
   common/           shared helpers and exceptions
   console/          the console user interface
 backend/src/test/java/com/courseorchard/   unit tests (JUnit 6, Mockito 5)
+frontend/                              HTML pages, css/ (design system), js/, mock-api/
 ```
 
 ## Versions
 
-Every step of the book is a Git tag: `v0.1` ... `v0.9`, `v0.10` (this version: MySQL, JDBC, transactions).
+Every step of the book is a Git tag: `v0.1` ... `v0.9`, `v0.10` (MySQL, JDBC, transactions), `v1.0` (this version: the first web pages).

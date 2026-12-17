@@ -1,0 +1,11 @@
+{
+  "courseId": 1,
+  "steps": [
+    {
+      "slug": "java-from-zero",
+      "title": "Java from Zero",
+      "totalMinutes": 115
+    }
+  ],
+  "totalMinutes": 115
+}

@@ -1,0 +1,11 @@
+{
+  "courseId": 2,
+  "steps": [
+    {
+      "slug": "sql-databases",
+      "title": "SQL & Databases",
+      "totalMinutes": 98
+    }
+  ],
+  "totalMinutes": 98
+}

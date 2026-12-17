@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · CourseOrchard</title>
+  <meta name="description" content="CourseOrchard: learn anything, step by step.">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script type="module" src="js/login.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Course<span>Orchard</span></a>
+      <nav aria-label="Main">
+        <ul class="nav">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="courses.html">Courses</a></li>
+          <li><a href="login.html" aria-current="page">Log in</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel narrow">
+      <h1>Log in</h1>
+      <form id="login" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required
+                 aria-describedby="email-error">
+          <p id="email-error" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password"
+                 minlength="8" required aria-describedby="password-error">
+          <p id="password-error" class="error" aria-live="polite"></p>
+        </div>
+        <button class="button" type="submit">Log in</button>
+      </form>
+      <p id="login-message" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>CourseOrchard · built step by step in the book Console to Cloud</p>
+  </footer>
+</body>
+</html>
