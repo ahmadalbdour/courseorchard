@@ -1,0 +1,28 @@
+# CourseOrchard API (Chapter 8). Secrets come from environment variables, never from this file.
+spring:
+  application:
+    name: courseorchard
+  datasource:
+    url: ${COURSEORCHARD_DB_URL:jdbc:mysql://localhost:3306/courseorchard}
+    username: ${COURSEORCHARD_DB_USER:courseorchard}
+    password: ${COURSEORCHARD_DB_PASSWORD}
+  jpa:
+    open-in-view: false              # no database access while JSON is being written
+    hibernate:
+      ddl-auto: validate             # Flyway owns the schema; Hibernate only checks it matches
+    properties:
+      hibernate:
+        default_batch_fetch_size: 20 # N+1 fix: lessons of up to 20 courses in ONE query (12 -> 6 statements)
+  flyway:
+    baseline-on-migrate: true        # a Chapter 6 database already has V1..V4: start counting from there
+    baseline-version: 4
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+
+courseorchard:
+  cors:
+    allowed-origins: http://127.0.0.1:8000,http://localhost:8000   # two names, two origins

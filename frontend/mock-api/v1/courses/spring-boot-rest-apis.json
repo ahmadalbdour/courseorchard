@@ -13,19 +13,19 @@
   "lessons": [
     {
       "id": 10,
-      "position": 0,
+      "position": 1,
       "title": "What Spring Boot does for you",
       "durationMinutes": 15
     },
     {
       "id": 11,
-      "position": 1,
+      "position": 2,
       "title": "Your first endpoint",
       "durationMinutes": 25
     },
     {
       "id": 12,
-      "position": 2,
+      "position": 3,
       "title": "Saving data with JPA",
       "durationMinutes": 35
     }

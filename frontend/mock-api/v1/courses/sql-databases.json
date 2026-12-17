@@ -13,25 +13,25 @@
   "lessons": [
     {
       "id": 6,
-      "position": 0,
+      "position": 1,
       "title": "Tables, rows and columns",
       "durationMinutes": 18
     },
     {
       "id": 7,
-      "position": 1,
+      "position": 2,
       "title": "SELECT and WHERE",
       "durationMinutes": 26
     },
     {
       "id": 8,
-      "position": 2,
+      "position": 3,
       "title": "JOIN",
       "durationMinutes": 32
     },
     {
       "id": 9,
-      "position": 3,
+      "position": 4,
       "title": "GROUP BY",
       "durationMinutes": 22
     }

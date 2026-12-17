@@ -1,5 +1,10 @@
 // Small helpers that turn data into HTML. Used by every page.
 
+/** "1 lesson", "5 lessons". */
+export function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 /** Escapes text before it goes into HTML: data must never become markup (like SQL injection, 6.9). */
 export function escapeHtml(text) {
   return String(text)
@@ -36,7 +41,7 @@ export function courseCard(course) {
       ${levelBadge(course.level)}
       <h3><a href="course.html?slug=${encodeURIComponent(course.slug)}">${escapeHtml(course.title)}</a></h3>
       <p>${escapeHtml(course.summary)}</p>
-      <p class="meta">${escapeHtml(course.instructorName)} · ${course.lessonCount} lessons ·
+      <p class="meta">${escapeHtml(course.instructorName)} · ${plural(course.lessonCount, "lesson")} ·
          ${formatMinutes(course.totalMinutes)}</p>
       <p class="footer"><span>${formatPrice(course.price)}</span><span>${formatRating(course.rating)}</span></p>
     </article>`;

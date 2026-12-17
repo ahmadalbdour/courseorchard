@@ -44,12 +44,24 @@ public class Database {
             if (tx != null) {
                 return work.apply(tx);
             }
-            try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            Connection connection = open();
+            try {
                 return work.apply(connection);
+            } finally {
+                release(connection);
             }
         } catch (SQLException e) {
             throw new DataAccessException(e.getMessage(), e);
         }
+    }
+
+    /** How a connection is obtained. Chapter 8's SpringDatabase takes it from Spring's pool and transaction. */
+    protected Connection open() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    protected void release(Connection connection) throws SQLException {
+        connection.close();
     }
 
     /** All the work commits together, or rolls back together if anything throws. Nested calls join. */

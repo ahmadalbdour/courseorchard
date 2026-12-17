@@ -13,31 +13,31 @@
   "lessons": [
     {
       "id": 1,
-      "position": 0,
+      "position": 1,
       "title": "Welcome to Java",
       "durationMinutes": 12
     },
     {
       "id": 2,
-      "position": 1,
+      "position": 2,
       "title": "Your first program",
       "durationMinutes": 20
     },
     {
       "id": 3,
-      "position": 2,
+      "position": 3,
       "title": "Variables and types",
       "durationMinutes": 25
     },
     {
       "id": 4,
-      "position": 3,
+      "position": 4,
       "title": "Decisions and loops",
       "durationMinutes": 30
     },
     {
       "id": 5,
-      "position": 4,
+      "position": 5,
       "title": "Methods",
       "durationMinutes": 28
     }

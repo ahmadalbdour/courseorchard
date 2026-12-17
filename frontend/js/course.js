@@ -1,5 +1,5 @@
-import { getCourse, getLearningPath } from "./api.js";
-import { escapeHtml, formatMinutes, formatPrice, formatRating, levelBadge, showError } from "./ui.js";
+import { enroll, getCourse, getLearningPath } from "./api.js";
+import { escapeHtml, formatMinutes, formatPrice, formatRating, levelBadge, plural, showError } from "./ui.js";
 
 const page = document.querySelector("#course");
 const slug = new URLSearchParams(window.location.search).get("slug");
@@ -27,7 +27,7 @@ try {
         </ol>
       </div>
       <aside class="panel">
-        <p><strong>${formatPrice(course.price)}</strong> · ${course.lessons.length} lessons ·
+        <p><strong>${formatPrice(course.price)}</strong> · ${plural(course.lessons.length, "lesson")} ·
            ${formatMinutes(course.totalMinutes)}</p>
         <button class="button" id="enroll" type="button">Enroll</button>
         <p id="enroll-message" role="status"></p>
@@ -40,9 +40,15 @@ try {
           <p class="meta">Total: ${formatMinutes(path.totalMinutes)}</p>` : ""}
       </aside>
     </div>`;
-  document.querySelector("#enroll").addEventListener("click", () => {
-    document.querySelector("#enroll-message").innerHTML =
-      'Please <a href="login.html">log in</a> to enroll. (Accounts arrive with the real API.)';
+  const message = document.querySelector("#enroll-message");
+  document.querySelector("#enroll").addEventListener("click", async () => {
+    try {
+      const enrollment = await enroll(course.id);
+      message.textContent = `You are enrolled! Progress: ${enrollment.progress.done} of ` +
+        `${plural(enrollment.progress.total, "lesson")}.`;
+    } catch (error) {
+      message.textContent = `Could not enroll: ${error.message}.`;      // the server's own words
+    }
   });
 } catch (error) {
   showError(page, error);
