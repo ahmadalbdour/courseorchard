@@ -17,7 +17,7 @@ and cloud deployment (Chapter 11). The architecture is planned so that each step
 
 ```
 cd backend
-mvn clean verify                       # compile, run 52 tests, build target/courseorchard.jar
+mvn clean verify                       # compile, run the tests, build target/courseorchard.jar
 java -jar target/courseorchard.jar         # data is saved in backend/data/
 java -jar target/courseorchard.jar --memory   # nothing is saved
 java -jar target/courseorchard.jar --db       # MySQL (see below)
@@ -106,3 +106,30 @@ Every step of the book is a Git tag: `v0.1` ... `v0.9`, `v0.10` (MySQL, JDBC, tr
 `v1.5` (the Spring Boot REST API, JPA and Flyway),
 `v2.0` (the React + TypeScript frontend),
 `v2.5` (this version: passwords with BCrypt, login with JWT, roles, brute-force protection).
+
+## Everything with Docker (from v3.0)
+
+Docker Desktop (or Docker Engine with Compose v2) is the only requirement: no JDK, Node or MySQL
+on your machine. Three containers: `db` (MySQL 8.4), `api` (Spring Boot on Java 25), `web`
+(nginx with the React build, forwarding `/api` to `api`).
+
+```
+cp .env.example .env          # then choose your own secrets; .env never goes to Git
+docker compose up -d --build  # first build takes a few minutes
+docker compose ps             # all three "healthy" / "Up"
+open http://localhost:8088
+docker compose logs -f api    # follow the API's log
+docker compose down           # stop; the data stays in the db-data volume
+docker compose down -v        # stop and delete the data
+```
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push and pull request: the backend tests on JDK 25,
+the frontend lint, tests, build and audit, then builds the three images and smoke-tests them.
+Dependabot (`.github/dependabot.yml`) opens a pull request when a dependency has a new version.
+
+## Production (AWS)
+
+`deploy/docker-compose.prod.yml` is added on top of `docker-compose.yml`: Amazon RDS instead of
+the `db` container, HTTPS with Caddy, no sample passwords. Step by step: [deploy/AWS.md](deploy/AWS.md).

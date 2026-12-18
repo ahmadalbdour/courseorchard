@@ -50,6 +50,7 @@ public class SecurityConfig {
                         "/api/v1/enrollments/**").hasRole("STUDENT")
                 .requestMatchers("/api/v1/me/enrollments").hasRole("STUDENT")
                 .requestMatchers("/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()   // Chapter 11: health checks
                 .anyRequest().authenticated())        // everything else: logged in, any role
             .oauth2ResourceServer(o -> o
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken()))

@@ -1,0 +1,7 @@
+# Caddy (Chapter 11.9): HTTPS in front of CourseOrchard.
+# For a real domain Caddy gets a free Let's Encrypt certificate and renews it by itself.
+{$SITE_ADDRESS} {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000"   # browsers: only HTTPS from now on
+    reverse_proxy web:80
+}

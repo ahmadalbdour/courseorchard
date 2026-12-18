@@ -1,0 +1,53 @@
+# CourseOrchard on one machine (Chapter 11): the database, the API and the website.
+#   cp .env.example .env      (then choose your own secrets)
+#   docker compose up --build
+#   open http://localhost:8088
+name: courseorchard
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: courseorchard
+      MYSQL_USER: courseorchard
+      MYSQL_PASSWORD: ${COURSEORCHARD_DB_PASSWORD:?set COURSEORCHARD_DB_PASSWORD in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"   # nobody needs root: CourseOrchard uses its own user
+    volumes:
+      - db-data:/var/lib/mysql          # the data outlives the container
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u courseorchard -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      COURSEORCHARD_DB_URL: jdbc:mysql://db:3306/courseorchard   # "db" = the service above
+      COURSEORCHARD_DB_USER: courseorchard
+      COURSEORCHARD_DB_PASSWORD: ${COURSEORCHARD_DB_PASSWORD}
+      COURSEORCHARD_JWT_SECRET: ${COURSEORCHARD_JWT_SECRET:?set COURSEORCHARD_JWT_SECRET in .env}
+      COURSEORCHARD_DEMO_PASSWORD: ${COURSEORCHARD_DEMO_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${COURSEORCHARD_PORT:-8088}:80"      # the only port open to the outside
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

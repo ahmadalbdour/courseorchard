@@ -1,0 +1,34 @@
+# CourseOrchard in production (Chapter 11.9): added ON TOP of ../docker-compose.yml
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+# Differences: the database is Amazon RDS (no db container), HTTPS with Caddy, always restart.
+services:
+  db:
+    profiles: ["local-db"]          # not started in production: the database is RDS
+
+  api:
+    environment:
+      COURSEORCHARD_DB_URL: ${COURSEORCHARD_DB_URL:?set COURSEORCHARD_DB_URL to the RDS endpoint}
+      COURSEORCHARD_DEMO_PASSWORD: ""   # no sample passwords in production
+    depends_on: !reset {}           # nothing to wait for: RDS is always running
+    restart: always
+
+  web:
+    ports: !reset []                # not published: only Caddy is reachable from outside
+    restart: always
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS, e.g. courseorchard.example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data            # the HTTPS certificates
+    depends_on:
+      - web
+    restart: always
+
+volumes:
+  caddy-data:
