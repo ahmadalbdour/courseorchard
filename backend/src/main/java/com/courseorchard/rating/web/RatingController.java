@@ -1,18 +1,20 @@
 package com.courseorchard.rating.web;
 
-import com.courseorchard.course.web.CourseViews;
+import com.courseorchard.common.web.Caller;
 import com.courseorchard.course.web.CourseViews.RatingView;
+import com.courseorchard.course.web.CourseViews;
 import com.courseorchard.rating.service.RatingService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,9 +39,9 @@ public class RatingController {
 
     // POST {stars, comment}: only a student enrolled in the course (the service checks it)
     @PostMapping
-    public ResponseEntity<RatingView> rate(@RequestHeader("X-User-Id") long userId, @PathVariable long courseId,
+    public ResponseEntity<RatingView> rate(@AuthenticationPrincipal Jwt token, @PathVariable long courseId,
                                            @Valid @RequestBody RateRequest body) {
-        ratings.rate(userId, courseId, body.stars(), body.comment() == null ? "" : body.comment());
+        ratings.rate(Caller.id(token), courseId, body.stars(), body.comment() == null ? "" : body.comment());
         return ResponseEntity.status(201).body(views.rating(courseId));
     }
 }

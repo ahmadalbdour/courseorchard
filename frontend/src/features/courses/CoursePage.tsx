@@ -12,7 +12,7 @@ import { useUser } from "../auth/user";
 
 export function CoursePage() {
   const { slug = "" } = useParams();
-  const { user } = useUser();
+  const { user, token } = useUser();
   // two requests, one after the other: the path needs the course id
   const [data] = useApi(async (signal) => {
     const course = await getCourse(slug, signal);
@@ -28,7 +28,7 @@ export function CoursePage() {
 
   async function onEnroll() {
     try {
-      const created = await enroll(course.id, user.id);
+      const created = await enroll(course.id, token!);
       setEnrollment(created);
       setMessage(`You are enrolled! Progress: ${created.progress.done} of ${plural(created.progress.total, "lesson")}.`);
     } catch (error) {
@@ -56,7 +56,10 @@ export function CoursePage() {
         <aside className="panel">
           <p><strong>{formatPrice(course.price)}</strong> · {plural(course.lessons.length, "lesson")} ·{" "}
             {formatMinutes(course.totalMinutes)}</p>
-          {user.role === "STUDENT" && <button className="button" type="button" onClick={onEnroll}>Enroll</button>}
+          {user?.role === "STUDENT" && <button className="button" type="button" onClick={onEnroll}>Enroll</button>}
+          {user === null && (
+            <p><Link to={`/login?${new URLSearchParams({ next: `/courses/${course.slug}` })}`}>Log in to enroll</Link></p>
+          )}
           <p role="status">{message}</p>
           {enrollment && course.lessons[0] && (
             <p><Link to={`/learn/${course.id}/${course.lessons[0].id}`}>Start the first lesson →</Link></p>

@@ -1,10 +1,12 @@
 package com.courseorchard.course.web;
 
+import com.courseorchard.common.web.Caller;
 import com.courseorchard.course.service.CourseService;
 import com.courseorchard.course.web.CourseViews.CourseDetails;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /** v2.0: the instructor's own courses, drafts included (the public catalog shows only published ones). */
@@ -21,7 +23,7 @@ public class InstructorController {
 
     // GET /api/v1/me/courses
     @GetMapping("/api/v1/me/courses")
-    public List<CourseDetails> mine(@RequestHeader("X-User-Id") long userId) {
-        return courses.coursesOf(userId).stream().map(views::details).toList();
+    public List<CourseDetails> mine(@AuthenticationPrincipal Jwt token) {
+        return courses.coursesOf(Caller.id(token)).stream().map(views::details).toList();
     }
 }

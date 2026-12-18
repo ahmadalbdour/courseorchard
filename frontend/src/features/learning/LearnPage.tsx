@@ -6,20 +6,20 @@ import type { Enrollment } from "../../api/types";
 import { ErrorMessage, Loading } from "../../components/Status";
 import { useApi } from "../../hooks/useApi";
 import { formatMinutes } from "../../lib/format";
-import { useUser } from "../auth/user";
+import { useSession } from "../auth/user";
 
 /** /learn/:courseId/:lessonId — one lesson, the list of lessons with ✓, and "Mark as done". */
 export function LearnPage() {
   const { courseId = "", lessonId } = useParams();
-  const { user } = useUser();
+  const { token } = useSession();
   const [data] = useApi(async (signal) => {
-    const all = await myEnrollments(user.id, signal);
+    const all = await myEnrollments(token, signal);
     const enrollment = all.find((e) => e.courseId === Number(courseId));
     if (!enrollment) {
       throw new Error("you are not enrolled in this course");
     }
     return { enrollment, course: await getCourse(enrollment.courseSlug, signal) };
-  }, [courseId, user.id]);
+  }, [courseId, token]);
   const [updated, setUpdated] = useState<Enrollment | null>(null);
 
   if (data.status === "loading") return <main className="container"><Loading what="the lesson" /></main>;
@@ -35,7 +35,7 @@ export function LearnPage() {
   const done = enrollment.completedLessonIds.includes(lesson.id);
 
   async function markDone() {
-    setUpdated(await completeLesson(enrollment.id, lesson!.id, user.id));
+    setUpdated(await completeLesson(enrollment.id, lesson!.id, token));
   }
 
   return (

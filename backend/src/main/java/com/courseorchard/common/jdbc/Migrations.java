@@ -13,7 +13,8 @@ import java.util.List;
 public final class Migrations {
 
     public static final List<String> SCRIPTS = List.of(
-            "V1__core.sql", "V2__quiz.sql", "V3__practice.sql", "V4__rating_notification.sql");
+            "V1__core.sql", "V2__quiz.sql", "V3__practice.sql", "V4__rating_notification.sql",
+            "V5__security.sql");
 
     private Migrations() {
     }

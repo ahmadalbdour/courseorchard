@@ -20,18 +20,18 @@ export function getLearningPath(courseId: number, signal?: AbortSignal) {
   return get<LearningPath>(`/courses/${courseId}/learning-path`, { signal });
 }
 
-export function myCourses(userId: number, signal?: AbortSignal) {
-  return get<CourseDetails[]>("/me/courses", { userId, signal });
+export function myCourses(token: string, signal?: AbortSignal) {
+  return get<CourseDetails[]>("/me/courses", { token, signal });
 }
 
-export function createCourse(course: CreateCourseRequest, userId: number) {
-  return post<CourseDetails>("/courses", course, { userId });
+export function createCourse(course: CreateCourseRequest, token: string) {
+  return post<CourseDetails>("/courses", course, { token });
 }
 
-export function addLesson(courseId: number, lesson: { title: string; durationMinutes: number }, userId: number) {
-  return post<Lesson>(`/courses/${courseId}/lessons`, lesson, { userId });
+export function addLesson(courseId: number, lesson: { title: string; durationMinutes: number }, token: string) {
+  return post<Lesson>(`/courses/${courseId}/lessons`, lesson, { token });
 }
 
-export function publishCourse(courseId: number, userId: number) {
-  return post<CourseDetails>(`/courses/${courseId}/publish`, undefined, { userId });
+export function publishCourse(courseId: number, token: string) {
+  return post<CourseDetails>(`/courses/${courseId}/publish`, undefined, { token });
 }

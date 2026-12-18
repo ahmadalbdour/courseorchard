@@ -9,12 +9,12 @@ class MigrationsTest {
 
     @Test
     void runsEveryScriptOnceAndRemembersIt() {
-        Database database = TestDatabase.create();          // runs V1..V4
+        Database database = TestDatabase.create();          // runs V1..V5
 
         List<String> second = Migrations.migrate(database);  // nothing left to do
 
         assertEquals(List.of(), second);
-        assertEquals(4, new Jdbc(database).queryOne("SELECT COUNT(*) FROM schema_history",
+        assertEquals(Migrations.SCRIPTS.size(), new Jdbc(database).queryOne("SELECT COUNT(*) FROM schema_history",
                 rs -> rs.getInt(1)).orElseThrow());
     }
 }

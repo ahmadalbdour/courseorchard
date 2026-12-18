@@ -2,13 +2,13 @@ import { Link } from "react-router";
 import { myEnrollments, myNotifications } from "../../api/enrollments";
 import { ErrorMessage, Loading } from "../../components/Status";
 import { useApi } from "../../hooks/useApi";
-import { useUser } from "../auth/user";
+import { useSession } from "../auth/user";
 
 /** "My learning": the enrollments and notifications of the current user. */
 export function DashboardPage() {
-  const { user } = useUser();
-  const [enrollments] = useApi((signal) => myEnrollments(user.id, signal), [user.id]);
-  const [notifications] = useApi((signal) => myNotifications(user.id, signal), [user.id]);
+  const { token } = useSession();
+  const [enrollments] = useApi((signal) => myEnrollments(token, signal), [token]);
+  const [notifications] = useApi((signal) => myNotifications(token, signal), [token]);
 
   return (
     <main className="container">

@@ -29,6 +29,9 @@ public class UserEntity {
     @Column(name = "created_at")
     Instant createdAt;
 
+    @Column(name = "password_hash", length = 100)       // V5__security.sql (Chapter 10)
+    String passwordHash;
+
     protected UserEntity() {
         // JPA needs a constructor without parameters
     }

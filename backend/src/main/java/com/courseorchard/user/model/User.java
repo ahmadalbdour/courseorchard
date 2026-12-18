@@ -9,6 +9,7 @@ public final class User extends BaseEntity {
     private String fullName;
     private final Email email;
     private Role role;
+    private String passwordHash;       // Chapter 10: a BCrypt hash, never the password (null = cannot log in)
 
     public User(String fullName, Email email, Role role) {
         this.fullName = checkName(fullName);
@@ -51,6 +52,23 @@ public final class User extends BaseEntity {
 
     public Role getRole() {
         return role;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    /** Stores the hash made by a PasswordHasher. The model never sees or keeps the raw password. */
+    public void changePasswordHash(String newHash) {
+        if (newHash == null || newHash.isBlank()) {
+            throw new BusinessRuleException("password hash is required");
+        }
+        this.passwordHash = newHash;
+    }
+
+    /** Restores the hash read from storage (persistence adapters only). */
+    public void restorePasswordHash(String hash) {
+        this.passwordHash = hash;
     }
 
     @Override

@@ -2,6 +2,8 @@ package com.courseorchard.common.web;
 
 import com.courseorchard.common.BusinessRuleException;
 import com.courseorchard.common.NotFoundException;
+import com.courseorchard.user.service.LoginFailedException;
+import com.courseorchard.user.service.TooManyLoginAttemptsException;
 import java.util.Map;
 import java.util.TreeMap;
 import org.slf4j.Logger;
@@ -35,6 +37,16 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     ProblemDetail ruleBroken(BusinessRuleException e) {
         return problem(HttpStatus.CONFLICT, "Business rule", e.getMessage());
+    }
+
+    @ExceptionHandler(LoginFailedException.class)
+    ProblemDetail loginFailed(LoginFailedException e) {
+        return problem(HttpStatus.UNAUTHORIZED, "Login failed", e.getMessage());
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    ProblemDetail tooMany(TooManyLoginAttemptsException e) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts", e.getMessage());
     }
 
     /** A bug, not the client's fault: log everything, tell the client nothing about the inside. */

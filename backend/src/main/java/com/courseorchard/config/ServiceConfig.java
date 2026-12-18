@@ -27,6 +27,7 @@ import com.courseorchard.rating.service.RatingService;
 import com.courseorchard.user.persistence.JpaUserRepository;
 import com.courseorchard.user.persistence.UserJpaRepository;
 import com.courseorchard.user.repository.UserRepository;
+import com.courseorchard.user.service.PasswordHasher;
 import com.courseorchard.user.service.UserService;
 import java.time.Clock;
 import java.util.concurrent.Executors;
@@ -82,8 +83,8 @@ public class ServiceConfig {
 
     // ---- services: exactly the constructors of ConsoleApp ----------------------------------
     @Bean
-    UserService userService(UserRepository users, Clock clock) {
-        return new UserService(users, clock);
+    UserService userService(UserRepository users, Clock clock, PasswordHasher passwordHasher) {
+        return new UserService(users, clock, passwordHasher);     // Chapter 10: + BCrypt
     }
 
     @Bean

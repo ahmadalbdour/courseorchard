@@ -57,7 +57,8 @@ npm test                    # Vitest + Testing Library
 npm run build               # type check + production files in dist/
 ```
 
-Choose who you are with "Acting as" in the header (a stand-in until login arrives in v2.5).
+Log in with an account (v2.5). In development the sample users (leah@, oliver@, rose@, sara@,
+walter@example.com) get the password you put in `COURSEORCHARD_DEMO_PASSWORD`; new visitors register as students.
 
 ## The REST API (from v1.5)
 
@@ -70,12 +71,13 @@ mvn -DskipTests package
 set COURSEORCHARD_DB_URL=jdbc:mysql://localhost:3306/courseorchard
 set COURSEORCHARD_DB_USER=courseorchard
 set COURSEORCHARD_DB_PASSWORD=<your password>
+set COURSEORCHARD_JWT_SECRET=<at least 32 random characters>     # signs the login tokens (v2.5)
+set COURSEORCHARD_DEMO_PASSWORD=<a password for the sample users>  # development only, optional
 java -jar target/courseorchard-api.jar          # http://localhost:8080
 ```
 
-Try it: `curl http://localhost:8080/api/v1/courses` . Write requests need the header `X-User-Id`
-(a temporary stand-in until login arrives in v2.5), for example
-`curl -X POST -H "X-User-Id: 5" http://localhost:8080/api/v1/courses/3/enrollments` .
+Try it: `curl http://localhost:8080/api/v1/courses` (public). Everything else needs a token from
+`POST /api/v1/auth/login` (or `/auth/register`), sent as `Authorization: Bearer <token>` (v2.5).
 Errors always come back as `application/problem+json`. The console program (`target/courseorchard.jar`) still works.
 
 ## Project structure
@@ -102,4 +104,5 @@ frontend/src/                          api/ (typed API calls), components/, feat
 
 Every step of the book is a Git tag: `v0.1` ... `v0.9`, `v0.10` (MySQL, JDBC, transactions), `v1.0` (the first web pages),
 `v1.5` (the Spring Boot REST API, JPA and Flyway),
-`v2.0` (this version: the React + TypeScript frontend).
+`v2.0` (the React + TypeScript frontend),
+`v2.5` (this version: passwords with BCrypt, login with JWT, roles, brute-force protection).

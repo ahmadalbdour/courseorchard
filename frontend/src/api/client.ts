@@ -18,8 +18,14 @@ export class ApiError extends Error {
 }
 
 export interface RequestOptions {
-  userId?: number; // TEMPORARY until Chapter 10: who is calling (the X-User-Id header of 8.5)
+  token?: string; // the JWT from login (Chapter 10): who is calling, signed by the server
   signal?: AbortSignal; // lets a page cancel a request it no longer needs
+}
+
+// Called when the server answers 401 to a request that HAD a token: the token expired → log out.
+let onExpired: () => void = () => {};
+export function whenTokenExpires(handler: () => void) {
+  onExpired = handler;
 }
 
 async function request<T>(path: string, init: RequestInit, options: RequestOptions): Promise<T> {
@@ -27,12 +33,15 @@ async function request<T>(path: string, init: RequestInit, options: RequestOptio
   if (init.body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
-  if (options.userId !== undefined) {
-    headers.set("X-User-Id", String(options.userId));
+  if (options.token !== undefined) {
+    headers.set("Authorization", `Bearer ${options.token}`);
   }
   const response = await fetch(BASE_URL + path, { ...init, headers, signal: options.signal });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as Problem | null;
+    if (response.status === 401 && options.token !== undefined) {
+      onExpired();
+    }
     throw new ApiError(response.status, problem, path);
   }
   return (await response.json()) as T;
@@ -42,7 +51,11 @@ export function get<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return request<T>(path, {}, options);
 }
 
-export function post<T>(path: string, body: unknown, options: RequestOptions): Promise<T> {
+export function post<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
   return request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) },
     options);
+}
+
+export function put<T>(path: string, body: unknown, options: RequestOptions): Promise<T> {
+  return request<T>(path, { method: "PUT", body: JSON.stringify(body) }, options);
 }

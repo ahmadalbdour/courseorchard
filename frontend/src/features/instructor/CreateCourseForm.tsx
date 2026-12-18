@@ -17,7 +17,7 @@ function validate(title: string, summary: string, price: string): Errors {
   return errors;
 }
 
-export function CreateCourseForm({ userId, onCreated }: { userId: number; onCreated: (c: CourseDetails) => void }) {
+export function CreateCourseForm({ token, onCreated }: { token: string; onCreated: (c: CourseDetails) => void }) {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [level, setLevel] = useState<Level>("BEGINNER");
@@ -34,7 +34,7 @@ export function CreateCourseForm({ userId, onCreated }: { userId: number; onCrea
     if (Object.keys(found).length > 0) return;
     setBusy(true);
     try {
-      const course = await createCourse({ title, summary, level, price: Number(price) }, userId);
+      const course = await createCourse({ title, summary, level, price: Number(price) }, token);
       onCreated(course);
       setTitle("");
       setSummary("");

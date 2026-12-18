@@ -1,9 +1,16 @@
-import { NavLink, Outlet } from "react-router";
-import { DEMO_USERS, useUser } from "../features/auth/user";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { useUser } from "../features/auth/user";
 
 /** Header + page + footer: every route is shown inside <Outlet />. */
 export function Layout() {
-  const { user, setUser } = useUser();
+  const { user, logout } = useUser();
+  const navigate = useNavigate();
+
+  function onLogout() {
+    logout();
+    navigate("/");
+  }
+
   return (
     <>
       <header className="site-header">
@@ -13,20 +20,19 @@ export function Layout() {
             <ul className="nav">
               <li><NavLink to="/" end>Home</NavLink></li>
               <li><NavLink to="/courses">Courses</NavLink></li>
-              {user.role === "STUDENT" && <li><NavLink to="/dashboard">My learning</NavLink></li>}
-              {user.role === "INSTRUCTOR" && <li><NavLink to="/instructor">Teach</NavLink></li>}
-              <li><NavLink to="/login">Log in</NavLink></li>
+              {user?.role === "STUDENT" && <li><NavLink to="/dashboard">My learning</NavLink></li>}
+              {user?.role === "INSTRUCTOR" && <li><NavLink to="/instructor">Teach</NavLink></li>}
+              {user?.role === "ADMIN" && <li><NavLink to="/admin">Users</NavLink></li>}
+              {user === null && <li><NavLink to="/login">Log in</NavLink></li>}
+              {user === null && <li><NavLink to="/register">Register</NavLink></li>}
             </ul>
           </nav>
-          <div className="acting-as">
-            <label htmlFor="acting-as">Acting as</label>
-            <select id="acting-as" value={user.id}
-                    onChange={(e) => setUser(DEMO_USERS.find((u) => u.id === Number(e.target.value))!)}>
-              {DEMO_USERS.map((u) => (
-                <option key={u.id} value={u.id}>{u.name} ({u.role.toLowerCase()})</option>
-              ))}
-            </select>
-          </div>
+          {user !== null && (
+            <div className="user-menu">
+              <span>{user.fullName} · {user.role.toLowerCase()}</span>
+              <button className="button button-secondary" type="button" onClick={onLogout}>Log out</button>
+            </div>
+          )}
         </div>
       </header>
       <Outlet />

@@ -88,6 +88,23 @@ export interface Problem {
   errors?: Record<string, string>;
 }
 
+export type Role = "STUDENT" | "INSTRUCTOR" | "ADMIN";
+
+export interface AuthUser {
+  id: number;
+  fullName: string;
+  email: string;
+  role: Role;
+}
+
+/** The answer to POST /auth/login and /auth/register (AuthController.TokenResponse). */
+export interface TokenResponse {
+  token: string;
+  tokenType: "Bearer";
+  expiresIn: number; // seconds
+  user: AuthUser;
+}
+
 export interface CreateCourseRequest {
   title: string;
   summary: string;

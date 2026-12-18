@@ -6,12 +6,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.courseorchard.common.NotFoundException;
+import com.courseorchard.config.SecurityConfig;
 import com.courseorchard.course.model.Course;
 import com.courseorchard.course.model.Level;
 import com.courseorchard.course.service.CourseService;
@@ -22,23 +24,44 @@ import com.courseorchard.user.model.Role;
 import com.courseorchard.user.model.User;
 import com.courseorchard.user.service.UserService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.OptionalDouble;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Only the web layer: the controller, JSON and validation. No database, no Tomcat.
  * The services are Mockito mocks (5.7), so each test decides what they answer.
  */
 @WebMvcTest(CourseController.class)
-@Import(CourseViews.class)
+@Import({CourseViews.class, SecurityConfig.class, CourseControllerTest.TestClock.class})   // + the real rules
+@ActiveProfiles("test")
 class CourseControllerTest {
+
+    @TestConfiguration
+    static class TestClock {
+        @Bean
+        Clock clock() {
+            return Clock.systemUTC();
+        }
+    }
+
+    /** A logged-in user, as if a valid token had been sent (spring-security-test). */
+    static RequestPostProcessor as(long id, String role) {
+        return jwt().jwt(j -> j.subject(String.valueOf(id)).claim("role", role))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
 
     @Autowired
     MockMvc mvc;
@@ -97,7 +120,7 @@ class CourseControllerTest {
                 {"title": "", "summary": "Docker for Java developers", "level": "ADVANCED", "price": -5}
                 """;
 
-        mvc.perform(post("/api/v1/courses").header("X-User-Id", "2")
+        mvc.perform(post("/api/v1/courses").with(as(2, "INSTRUCTOR"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.title").value("must not be blank"))
@@ -133,7 +156,7 @@ class CourseControllerTest {
                 new BigDecimal("19.99"))).thenReturn(docker);
         when(users.getUser(2)).thenReturn(oliver);
 
-        mvc.perform(post("/api/v1/courses").header("X-User-Id", "2")
+        mvc.perform(post("/api/v1/courses").with(as(2, "INSTRUCTOR"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title": "Docker for Java", "summary": "Containers.",
@@ -143,5 +166,24 @@ class CourseControllerTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .header().string("Location", "/api/v1/courses/docker-for-java"))
                 .andExpect(jsonPath("$.status").value("DRAFT"));
+    }
+
+    @Test
+    void withoutATokenCreatingACourseIs401() throws Exception {
+        mvc.perform(post("/api/v1/courses").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Log in first: this needs a bearer token."));
+    }
+
+    @Test
+    void aStudentCannotCreateACourse() throws Exception {
+        mvc.perform(post("/api/v1/courses").with(as(5, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Hacked", "summary": "x", "level": "BEGINNER", "price": 0}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(courses, never()).createCourse(anyLong(), anyString(), anyString(), any(), any());
     }
 }

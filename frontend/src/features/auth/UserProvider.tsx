@@ -1,24 +1,56 @@
-import { useState, type ReactNode } from "react";
-import { DEMO_USERS, UserContext, type DemoUser } from "./user";
+import { useEffect, useState, type ReactNode } from "react";
+import { login as apiLogin, register as apiRegister } from "../../api/auth";
+import { whenTokenExpires } from "../../api/client";
+import type { AuthUser, TokenResponse } from "../../api/types";
+import { UserContext } from "./user";
 
-const KEY = "courseorchard.demoUserId";
+const KEY = "courseorchard.session";
 
-function savedUser(): DemoUser {
-  const id = Number(sessionStorage.getItem(KEY));
-  return DEMO_USERS.find((u) => u.id === id) ?? DEMO_USERS[0]!;
+interface Session {
+  token: string;
+  user: AuthUser;
+  expiresAt: number; // ms since 1970, from expiresIn
+}
+
+/** Reads the saved session; an expired one is thrown away (the server would refuse it anyway). */
+function savedSession(): Session | null {
+  const text = sessionStorage.getItem(KEY);
+  if (text === null) return null;
+  const session = JSON.parse(text) as Session;
+  return session.expiresAt > Date.now() ? session : null;
 }
 
 /**
- * Keeps the current user in ONE place; every page below can read it (React context).
- * State lives in memory and a reload would forget it, so the choice is also kept in sessionStorage.
+ * Holds the login in ONE place. The token is kept in sessionStorage: it survives a reload, not a closed
+ * tab. Any script on the page could read it, so XSS must never happen (7.7, 9.3, Content-Security-Policy).
  */
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<DemoUser>(savedUser);   // a function: read storage only once
+  const [session, setSession] = useState<Session | null>(savedSession);
 
-  function setUser(next: DemoUser) {
-    sessionStorage.setItem(KEY, String(next.id));
-    setUserState(next);
+  function start(answer: TokenResponse): AuthUser {
+    const next = { token: answer.token, user: answer.user, expiresAt: Date.now() + answer.expiresIn * 1000 };
+    sessionStorage.setItem(KEY, JSON.stringify(next));
+    setSession(next);
+    return answer.user;
   }
 
-  return <UserContext value={{ user, setUser }}>{children}</UserContext>;
+  function logout() {
+    sessionStorage.removeItem(KEY);
+    setSession(null);
+  }
+
+  // the API answered 401 to our token: it expired or was rejected → forget it
+  useEffect(() => whenTokenExpires(logout), []);
+
+  return (
+    <UserContext value={{
+      user: session?.user ?? null,
+      token: session?.token ?? null,
+      login: async (email, password) => start(await apiLogin(email, password)),
+      register: async (fullName, email, password) => start(await apiRegister(fullName, email, password)),
+      logout,
+    }}>
+      {children}
+    </UserContext>
+  );
 }

@@ -25,6 +25,7 @@ public class JpaUserRepository implements UserRepository {
         e.email = user.getEmail().value();
         e.role = user.getRole().name();
         e.createdAt = user.getCreatedAt();
+        e.passwordHash = user.getPasswordHash();
         UserEntity saved = jpa.save(e);
         if (user.isNew()) {
             user.assignId(saved.id);
@@ -61,6 +62,7 @@ public class JpaUserRepository implements UserRepository {
         if (e.createdAt != null) {
             user.markCreated(e.createdAt);
         }
+        user.restorePasswordHash(e.passwordHash);
         return user;
     }
 }

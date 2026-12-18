@@ -5,16 +5,13 @@ import type { CourseDetails } from "../../api/types";
 import { ErrorMessage, Loading } from "../../components/Status";
 import { useApi } from "../../hooks/useApi";
 import { formatMinutes, plural } from "../../lib/format";
-import { useUser } from "../auth/user";
+import { useSession } from "../auth/user";
 import { CreateCourseForm } from "./CreateCourseForm";
 
 export function InstructorPage() {
-  const { user } = useUser();
-  const [courses, reload] = useApi((signal) => myCourses(user.id, signal), [user.id]);
+  const { token } = useSession();
+  const [courses, reload] = useApi((signal) => myCourses(token, signal), [token]);
 
-  if (user.role !== "INSTRUCTOR") {
-    return <main className="container"><p>Choose an instructor in "Acting as" to teach.</p></main>;
-  }
   return (
     <main className="container">
       <h1>Teach</h1>
@@ -24,19 +21,19 @@ export function InstructorPage() {
           {courses.status === "loading" && <Loading what="your courses" />}
           {courses.status === "error" && <ErrorMessage error={courses.error} />}
           {courses.status === "ready" && courses.data.map((c) => (
-            <CourseRow key={c.id} course={c} userId={user.id} onChange={reload} />
+            <CourseRow key={c.id} course={c} token={token} onChange={reload} />
           ))}
         </section>
         <aside className="panel">
           <h2>New course</h2>
-          <CreateCourseForm userId={user.id} onCreated={reload} />
+          <CreateCourseForm token={token} onCreated={reload} />
         </aside>
       </div>
     </main>
   );
 }
 
-function CourseRow({ course, userId, onChange }: { course: CourseDetails; userId: number; onChange: () => void }) {
+function CourseRow({ course, token, onChange }: { course: CourseDetails; token: string; onChange: () => void }) {
   const [lessonTitle, setLessonTitle] = useState("");
   const [minutes, setMinutes] = useState("15");
   const [error, setError] = useState("");
@@ -59,7 +56,7 @@ function CourseRow({ course, userId, onChange }: { course: CourseDetails; userId
       {course.status === "DRAFT" && (
         <form className="inline-form" onSubmit={(e) => {
           e.preventDefault();
-          run(() => addLesson(course.id, { title: lessonTitle, durationMinutes: Number(minutes) }, userId));
+          run(() => addLesson(course.id, { title: lessonTitle, durationMinutes: Number(minutes) }, token));
           setLessonTitle("");
         }}>
           <label className="visually-hidden" htmlFor={`lesson-${course.id}`}>Lesson title</label>
@@ -69,7 +66,7 @@ function CourseRow({ course, userId, onChange }: { course: CourseDetails; userId
           <input id={`minutes-${course.id}`} className="minutes" inputMode="numeric" value={minutes}
                  onChange={(e) => setMinutes(e.target.value)} />
           <button className="button button-secondary" type="submit">Add lesson</button>
-          <button className="button" type="button" onClick={() => run(() => publishCourse(course.id, userId))}>
+          <button className="button" type="button" onClick={() => run(() => publishCourse(course.id, token))}>
             Publish
           </button>
         </form>

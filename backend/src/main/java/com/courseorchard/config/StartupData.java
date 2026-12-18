@@ -14,6 +14,7 @@ import com.courseorchard.user.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -34,10 +35,12 @@ public class StartupData implements ApplicationRunner {
     private final NotificationService notifications;
     private final UserRepository userRepository;
     private final FlashcardRepository flashcards;
+    private final String demoPassword;
 
     public StartupData(UserService users, CourseService courses, EnrollmentService enrollments, QuizService quizzes,
                        PracticeService practice, RatingService ratings, NotificationService notifications,
-                       UserRepository userRepository, FlashcardRepository flashcards) {
+                       UserRepository userRepository, FlashcardRepository flashcards,
+                       @Value("${courseorchard.demo.password:}") String demoPassword) {
         this.users = users;
         this.courses = courses;
         this.enrollments = enrollments;
@@ -47,6 +50,7 @@ public class StartupData implements ApplicationRunner {
         this.notifications = notifications;
         this.userRepository = userRepository;
         this.flashcards = flashcards;
+        this.demoPassword = demoPassword;
     }
 
     @Override
@@ -56,6 +60,10 @@ public class StartupData implements ApplicationRunner {
         }
         if (flashcards.findAll().isEmpty()) {
             DemoData.seedSmartFeatures(users, courses, enrollments, practice, ratings);
+        }
+        if (!demoPassword.isBlank()) {             // development only: sample users get a password to log in
+            users.allUsers().stream().filter(u -> u.getPasswordHash() == null)
+                    .forEach(u -> users.setPassword(u.getId(), demoPassword));
         }
         NotificationListener notifier = new NotificationListener(notifications, userRepository);   // Observer (4.11)
         enrollments.addListener(notifier);
