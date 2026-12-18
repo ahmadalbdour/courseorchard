@@ -10,6 +10,11 @@ updates:
   - package-ecosystem: docker
     directories: ["/backend", "/frontend"]
     schedule: { interval: weekly }
+    ignore:
+      # base images: only patch updates automatically. Moving to a new Java, Node or nginx line
+      # is a decision (LTS / stable only), not a bot's: Java 27, Node 25, nginx 1.31 are not LTS/stable.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
