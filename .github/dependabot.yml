@@ -15,6 +15,10 @@ updates:
       # is a decision (LTS / stable only), not a bot's: Java 27, Node 25, nginx 1.31 are not LTS/stable.
       - dependency-name: "*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # the Java images put the Java version at the END of the tag (3.9-eclipse-temurin-25),
+      # so Dependabot sees Java 26 as a small step. Java images are updated by hand, LTS only.
+      - dependency-name: "maven"
+      - dependency-name: "eclipse-temurin"
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
