@@ -25,4 +25,5 @@ server:
 
 courseorchard:
   cors:
-    allowed-origins: http://127.0.0.1:8000,http://localhost:8000   # two names, two origins
+    # the static site of v1.0 (jwebserver) and the React dev server (Vite, v2.0): two names, two origins each
+    allowed-origins: http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5173,http://localhost:5173

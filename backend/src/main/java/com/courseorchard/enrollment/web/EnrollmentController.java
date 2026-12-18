@@ -22,7 +22,7 @@ public class EnrollmentController {
     public record ProgressView(int done, int total, int percent) { }
 
     public record EnrollmentView(long id, long courseId, String courseSlug, String courseTitle, String status,
-                                 ProgressView progress) { }
+                                 ProgressView progress, List<Long> completedLessonIds) { }   // v2.0: + lesson ids
 
     private final EnrollmentService enrollments;
     private final CourseService courses;
@@ -61,6 +61,6 @@ public class EnrollmentController {
         Course c = courses.getCourse(e.getCourseId());
         Progress p = e.progress(c.getLessons().size());
         return new EnrollmentView(e.getId(), c.getId(), c.getSlug(), c.getTitle(), e.getStatus().name(),
-                new ProgressView(p.done(), p.total(), p.percent()));
+                new ProgressView(p.done(), p.total(), p.percent()), List.copyOf(e.getCompletedLessonIds()));
     }
 }

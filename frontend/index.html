@@ -1,50 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CourseOrchard · Learn anything, step by step</title>
-  <meta name="description" content="CourseOrchard: learn anything, step by step.">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <script type="module" src="js/home.js"></script>
-</head>
-<body>
-  <header class="site-header">
-    <div class="container">
-      <a class="logo" href="index.html">Course<span>Orchard</span></a>
-      <nav aria-label="Main">
-        <ul class="nav">
-          <li><a href="index.html" aria-current="page">Home</a></li>
-          <li><a href="courses.html">Courses</a></li>
-          <li><a href="login.html">Log in</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <section class="hero">
-    <div class="container">
-      <h1>Learn anything, step by step</h1>
-      <p>Short lessons, real projects and practice cards that remember what you forget.</p>
-      <form class="search" action="courses.html" role="search">
-        <label class="visually-hidden" for="query">Search courses</label>
-        <input id="query" name="query" type="search" placeholder="What do you want to learn?">
-        <button class="button" type="submit">Search</button>
-      </form>
-    </div>
-  </section>
-
-  <main class="container">
-    <h2>Popular courses</h2>
-    <div id="popular" class="grid" aria-live="polite">
-      <p>Loading courses…</p>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <p>CourseOrchard · built step by step in the book Console to Cloud</p>
-  </footer>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CourseOrchard: learn anything, step by step." />
+    <title>CourseOrchard · Learn anything, step by step</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

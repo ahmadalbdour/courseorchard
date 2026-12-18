@@ -60,7 +60,8 @@ class CourseOrchardApiTest {
 
         mvc.perform(post(location + "/lessons/{lessonId}/complete", lessonId).header("X-User-Id", sid))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.progress.percent").value(50));
+                .andExpect(jsonPath("$.progress.percent").value(50))
+                .andExpect(jsonPath("$.completedLessonIds[0]").value(lessonId));
 
         mvc.perform(post("/api/v1/courses/{id}/enrollments", course.getId()).header("X-User-Id", sid))
                 .andExpect(status().isConflict())
@@ -69,6 +70,11 @@ class CourseOrchardApiTest {
         mvc.perform(get("/api/v1/me/enrollments").header("X-User-Id", sid))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].courseSlug").value("testing-spring"));
+
+        mvc.perform(get("/api/v1/me/courses").header("X-User-Id", String.valueOf(oliver.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("testing-spring"))
+                .andExpect(jsonPath("$[0].status").value("PUBLISHED"));
     }
 
     @Test
