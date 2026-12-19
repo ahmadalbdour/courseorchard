@@ -21,6 +21,7 @@ import com.courseorchard.learningpath.service.LearningPathService;
 import com.courseorchard.notification.delivery.ConsoleEmailSender;
 import com.courseorchard.notification.delivery.RetryingEmailSender;
 import com.courseorchard.notification.service.EmailSender;
+import com.courseorchard.notification.service.MilestoneListener;
 import com.courseorchard.notification.service.NotificationListener;
 import com.courseorchard.notification.model.Notification;
 import com.courseorchard.notification.service.NotificationService;
@@ -106,6 +107,7 @@ public class ConsoleApp {
         }
         NotificationListener notifier = new NotificationListener(notificationService, userRepository);   // Observer
         enrollmentService.addListener(notifier);
+        enrollmentService.addListener(new MilestoneListener(notificationService));                       // A3
         quizService.addListener(notifier);
         currentUser = userService.allUsers().stream()
                 .filter(u -> u.getRole() == Role.STUDENT).findFirst().orElseThrow();

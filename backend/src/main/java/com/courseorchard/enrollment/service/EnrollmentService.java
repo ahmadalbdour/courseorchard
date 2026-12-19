@@ -67,8 +67,12 @@ public class EnrollmentService {
         Course course = getCourse(enrollment.getCourseId());
         course.findLesson(lessonId).orElseThrow(() -> new NotFoundException("Lesson", lessonId));
         boolean wasCompleted = enrollment.getStatus() == EnrollmentStatus.COMPLETED;
+        boolean newLesson = !enrollment.hasCompleted(lessonId);
         enrollment.completeLesson(lessonId, course.getLessons().size(), clock.instant());
         enrollments.save(enrollment);
+        if (newLesson) {
+            listeners.forEach(l -> l.lessonCompleted(enrollment, course));
+        }
         if (!wasCompleted && enrollment.getStatus() == EnrollmentStatus.COMPLETED) {
             listeners.forEach(l -> l.courseCompleted(enrollment, course));
         }

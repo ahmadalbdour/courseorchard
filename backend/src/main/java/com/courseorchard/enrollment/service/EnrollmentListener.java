@@ -9,6 +9,9 @@ public interface EnrollmentListener {
     default void enrolled(Enrollment enrollment, Course course) {
     }
 
+    default void lessonCompleted(Enrollment enrollment, Course course) {
+    }
+
     default void courseCompleted(Enrollment enrollment, Course course) {
     }
 }
