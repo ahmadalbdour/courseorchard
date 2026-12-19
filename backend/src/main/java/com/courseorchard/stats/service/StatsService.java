@@ -1,28 +1,18 @@
 package com.courseorchard.stats.service;
 
-import com.courseorchard.course.model.Course;
-import com.courseorchard.course.repository.CourseRepository;
 import com.courseorchard.stats.model.PlatformStats;
-import com.courseorchard.user.model.Role;
-import com.courseorchard.user.repository.UserRepository;
-import java.util.List;
+import com.courseorchard.stats.repository.StatsQuery;
 
-/** Counts for the home page: only published courses, only students. */
+/** Counts for the home page: only published courses, only students. The database does the counting. */
 public class StatsService {
 
-    private final CourseRepository courses;
-    private final UserRepository users;
+    private final StatsQuery query;
 
-    public StatsService(CourseRepository courses, UserRepository users) {
-        this.courses = courses;
-        this.users = users;
+    public StatsService(StatsQuery query) {
+        this.query = query;
     }
 
     public PlatformStats current() {
-        List<Course> published = courses.findAll().stream().filter(Course::isPublished).toList();
-        int lessons = published.stream().mapToInt(c -> c.getLessons().size()).sum();
-        int minutes = published.stream().mapToInt(Course::totalMinutes).sum();
-        long students = users.findAll().stream().filter(u -> u.getRole() == Role.STUDENT).count();
-        return new PlatformStats(published.size(), lessons, minutes, students);
+        return query.current();
     }
 }

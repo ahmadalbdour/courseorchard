@@ -28,6 +28,8 @@ import com.courseorchard.user.persistence.JpaUserRepository;
 import com.courseorchard.user.persistence.UserJpaRepository;
 import com.courseorchard.user.repository.UserRepository;
 import com.courseorchard.user.service.UserService;
+import com.courseorchard.stats.persistence.JdbcStatsQuery;
+import com.courseorchard.stats.repository.StatsQuery;
 import com.courseorchard.stats.service.StatsService;
 import java.time.Clock;
 import java.util.concurrent.Executors;
@@ -132,7 +134,12 @@ public class ServiceConfig {
 
     // ---- A7: home page numbers ----------------------------------------------------------
     @Bean
-    StatsService statsService(CourseRepository courses, UserRepository users) {
-        return new StatsService(courses, users);
+    StatsQuery statsQuery(Jdbc jdbc) {
+        return new JdbcStatsQuery(jdbc);
+    }
+
+    @Bean
+    StatsService statsService(StatsQuery query) {
+        return new StatsService(query);
     }
 }
