@@ -9,9 +9,13 @@ import com.courseorchard.user.repository.UserRepository;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Use cases about users: register, find, list; since Chapter 10 also passwords, login and roles. */
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     /** BCrypt reads at most 72 bytes; longer passwords would be cut silently. */
     public static final int MIN_PASSWORD = 8;
@@ -44,6 +48,7 @@ public class UserService {
     /** Returns the user when email and password match; the same exception for every failure. */
     public User authenticate(String emailText, String rawPassword) {
         if (attempts.isBlocked(emailText)) {
+            log.warn("Login blocked after too many failures for {}", forLog(emailText));
             throw new TooManyLoginAttemptsException();          // brute force: stop guessing
         }
         try {
@@ -52,6 +57,7 @@ public class UserService {
             return user;
         } catch (LoginFailedException e) {
             attempts.failed(emailText);
+            log.warn("Failed login for {}", forLog(emailText));
             throw e;
         }
     }
@@ -131,5 +137,14 @@ public class UserService {
         return users.findAll().stream()
                 .sorted(Comparator.comparing(User::getFullName))
                 .toList();
+    }
+
+    /** CWE-117: user text in a log line must not create new lines or fake entries (A9 review). */
+    static String forLog(String text) {
+        if (text == null) {
+            return "null";
+        }
+        String oneLine = text.replaceAll("\\p{Cntrl}", "_");
+        return oneLine.length() > 80 ? oneLine.substring(0, 80) + "..." : oneLine;
     }
 }
