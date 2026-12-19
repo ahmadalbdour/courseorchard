@@ -267,3 +267,28 @@ main {
   max-width: 28rem;
   margin-inline: auto;
 }
+
+/* FAQ (AI section A6): native <details>, works with the keyboard and without JavaScript */
+.faq {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+.faq summary:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.faq p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+}
