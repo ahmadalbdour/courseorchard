@@ -28,6 +28,7 @@ import com.courseorchard.user.persistence.JpaUserRepository;
 import com.courseorchard.user.persistence.UserJpaRepository;
 import com.courseorchard.user.repository.UserRepository;
 import com.courseorchard.user.service.UserService;
+import com.courseorchard.stats.service.StatsService;
 import java.time.Clock;
 import java.util.concurrent.Executors;
 import javax.sql.DataSource;
@@ -127,5 +128,11 @@ public class ServiceConfig {
     @Bean
     LearningPathService learningPathService(CourseRepository courses, EnrollmentRepository enrollments) {
         return new LearningPathService(courses, enrollments);
+    }
+
+    // ---- A7: home page numbers ----------------------------------------------------------
+    @Bean
+    StatsService statsService(CourseRepository courses, UserRepository users) {
+        return new StatsService(courses, users);
     }
 }
