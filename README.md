@@ -133,3 +133,7 @@ Dependabot (`.github/dependabot.yml`) opens a pull request when a dependency has
 
 `deploy/docker-compose.prod.yml` is added on top of `docker-compose.yml`: Amazon RDS instead of
 the `db` container, HTTPS with Caddy, no sample passwords. Step by step: [deploy/AWS.md](deploy/AWS.md).
+
+## License
+
+The code is under the [MIT License](LICENSE). It belongs to the book *Console to Cloud* by Ahmad Al Bdour; the text of the book is not covered by this license.
