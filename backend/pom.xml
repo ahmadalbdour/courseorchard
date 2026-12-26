@@ -18,7 +18,7 @@
         <mockito.version>5.25.0</mockito.version>
         <mysql.version>26.10.0</mysql.version>
         <h2.version>2.5.252</h2.version>
-        <spring-boot.version>4.2.0</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
     </properties>
 
     <dependencyManagement>
